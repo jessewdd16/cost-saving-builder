@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cost Saving Builder — SAP Copy-Paste & Export Excel Otomatis</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- ExcelJS untuk export .xlsx dengan rumus asli, merge cells, border & format Rp -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <!-- FileSaver.js untuk mengunduh file Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <!-- Supabase JS v2 (Opsional Cloud Sync) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#0a1020',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Spreadsheet Grid Input Styling */
+    .sap-grid input {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+      line-height: 1.3;
+      color: #0f172a;
+      transition: background-color 0.12s, border-color 0.12s, box-shadow 0.12s;
+    }
+    .sap-grid input:hover {
+      background-color: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .sap-grid input:focus {
+      outline: none;
+      background-color: #eff6ff;
+      border-color: #1e3a8a;
+      box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.15);
+    }
+
+    /* Excel Template Preview Table */
+    .excel-table {
+      border-collapse: collapse;
+      font-family: 'Calibri', 'Inter', Arial, sans-serif;
+      font-size: 12.5px;
+      color: #000000;
+      background-color: #ffffff;
+    }
+    .excel-table th,
+    .excel-table td {
+      border: 1px solid #334155;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+    .excel-header {
+      background-color: #e2e8f0;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .rp-cell {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      min-width: 135px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Smooth scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- HEADER -->
+  <header class="bg-navy-900 text-white border-b border-slate-800 shadow-md sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-navy-700 border border-blue-500/30 flex items-center justify-center shadow-inner shrink-0">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none">Cost Saving Builder</h1>
+            <span id="conn-badge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              Mode Lokal (Offline Ready)
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-300 mt-1">Copy-Paste langsung dari SAP (ME2N) → Export Excel (.xlsx) dengan Rumus Asli</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="mini-stats" class="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px]">
+          <span class="text-slate-400">Baris: <strong id="stat-rows" class="text-white">0</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400">Est. Saving: <strong id="stat-saving" class="text-emerald-400">Rp 0</strong></span>
+        </div>
+
+        <button id="btn-export-excel" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition active:scale-95">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Export ke Excel (.xlsx)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+    <!-- PROJECT HEADER & NAVIGATION TABS -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-5">
+          <label for="project-name" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Nama Proyek / Dokumen PO</label>
+          <input id="project-name" type="text" placeholder="Contoh: Pengadaan Cutting Wheels & Packing 4400008318" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-navy-700" />
+        </div>
+        <div class="md:col-span-2">
+          <label for="round-before-label" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Label Ronde Awal</label>
+          <input id="round-before-label" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700" />
+        </div>
+        <div class="md:col-span-2">
+          <label for="round-nego-label" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Label Ronde Nego</label>
+          <input id="round-nego-label" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700" />
+        </div>
+        <div class="md:col-span-3 flex flex-wrap justify-end gap-2">
+          <button id="btn-reset-demo" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Muat Data SAP Contoh
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB BAR -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="tab-btn-input" type="button" class="tab-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-navy-900 text-white shadow-sm transition">
+            <i data-lucide="grid" class="w-3.5 h-3.5"></i>
+            1. Input Ringkas (SAP Paste Grid)
+          </button>
+          <button id="tab-btn-preview" type="button" class="tab-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="table-2" class="w-3.5 h-3.5"></i>
+            2. Preview Template Excel
+          </button>
+          <button id="tab-btn-supabase" type="button" class="tab-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-600"></i>
+            3. Pengaturan Supabase (Opsional)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: INPUT RINGKAS (SAP PASTE GRID)                               -->
+    <!-- =================================================================== -->
+    <section id="tab-content-input" class="space-y-4">
+
+      <!-- STICKY TOOLBAR -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Toggle Ronde -->
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 self-start">
+          <button id="round-toggle-before" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition">
+            BEFORE NEGO
+          </button>
+          <button id="round-toggle-nego" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+            NEGO 1st ROUND
+          </button>
+          <button id="round-toggle-both" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+            Tampilkan Keduanya
+          </button>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-add-row" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-700 hover:bg-blue-800 text-white shadow-sm transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            Tambah Baris
+          </button>
+          <button id="btn-open-bulk" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition active:scale-95">
+            <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-amber-700"></i>
+            Bulk Paste SAP
+          </button>
+          <button id="btn-open-vendors" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition">
+            <i data-lucide="building-2" class="w-3.5 h-3.5"></i>
+            Kelola Vendor (<span id="vendor-count-badge">3</span>)
+          </button>
+          <button id="btn-clear-rows" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Bersihkan Semua
+          </button>
+        </div>
+      </div>
+
+      <!-- TIP BANNER -->
+      <div class="bg-blue-50/80 border border-blue-200 rounded-xl px-4 py-2.5 flex items-start sm:items-center gap-2.5 text-xs text-blue-900">
+        <i data-lucide="sparkles" class="w-4 h-4 text-navy-700 shrink-0 mt-0.5 sm:mt-0"></i>
+        <p>
+          <strong>Tips Copy-Paste dari SAP:</strong> Blok kolom <span class="font-semibold">Short Text</span>, <span class="font-semibold">Quantity</span>, atau <span class="font-semibold">Net Price</span> di SAP (ME2N), lalu tekan <kbd class="px-1.5 py-0.5 rounded bg-white border border-blue-300 font-mono text-[11px]">Ctrl + V</kbd> langsung di sel mana saja pada tabel di bawah. Baris baru otomatis ditambahkan ke bawah dan format titik ribuan (mis. <code class="bg-white px-1 rounded">57.000</code>) otomatis dibersihkan!
+        </p>
+      </div>
+
+      <!-- SPREADSHEET GRID: BEFORE NEGO -->
+      <div id="grid-card-before" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-slate-700 text-white text-[11px] font-bold flex items-center justify-center">1</span>
+            <h2 id="grid-title-before" class="text-xs font-bold uppercase tracking-wider text-slate-800">BEFORE NEGO</h2>
+          </div>
+          <span class="text-[11px] text-slate-500">Klik sel → Ctrl+V untuk paste kolom vertikal</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="sap-grid w-full text-left border-collapse">
+            <thead id="thead-before"></thead>
+            <tbody id="tbody-before" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SPREADSHEET GRID: NEGO 1st ROUND -->
+      <div id="grid-card-nego" class="hidden bg-white rounded-2xl border border-blue-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-blue-50 border-b border-blue-200 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-navy-700 text-white text-[11px] font-bold flex items-center justify-center">2</span>
+            <h2 id="grid-title-nego" class="text-xs font-bold uppercase tracking-wider text-navy-900">NEGO 1st ROUND</h2>
+          </div>
+          <span class="text-[11px] text-blue-700">Item &amp; QTY otomatis tersinkron dengan BEFORE NEGO</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="sap-grid w-full text-left border-collapse">
+            <thead id="thead-nego"></thead>
+            <tbody id="tbody-nego" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PREVIEW TEMPLATE EXCEL                                       -->
+    <!-- =================================================================== -->
+    <section id="tab-content-preview" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <h2 id="preview-title" class="text-sm font-bold text-slate-900 uppercase tracking-wide">COST SAVING SHEET</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Pratinjau visual identik dengan hasil file Excel (.xlsx). Setiap penambahan item akan menambah blok kalkulasi ke bawah secara otomatis.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+              Live Formula Preview
+            </span>
+          </div>
+        </div>
+
+        <!-- Tabel Utama Perbandingan Vendor -->
+        <div id="preview-main-table" class="overflow-x-auto"></div>
+
+        <!-- Blok Cost Saving Vertikal Per Item -->
+        <div class="pt-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Blok Perhitungan Cost Saving Per Item</h3>
+          <div id="preview-stacked-blocks" class="space-y-5 overflow-x-auto pb-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: PENGATURAN SUPABASE (OPSIONAL)                               -->
+    <!-- =================================================================== -->
+    <section id="tab-content-supabase" class="hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 max-w-3xl mx-auto space-y-5">
+        <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-200">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+              <i data-lucide="database" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Sinkronisasi Cloud Supabase (Opsional)</h2>
+              <p class="text-xs text-slate-500">Secara default seluruh data otomatis tersimpan di browser (<code>localStorage</code>) agar bisa langsung dipakai offline. Hubungkan Supabase jika ingin menyimpan &amp; membuka data antar perangkat.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4">
+          <div>
+            <label for="supa-url" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+            <input id="supa-url" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700" />
+          </div>
+          <div>
+            <label for="supa-key" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+            <input id="supa-key" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-supa-connect" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+              <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+              Simpan &amp; Hubungkan
+            </button>
+            <button id="btn-supa-disconnect" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+              Putus Koneksi
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-supa-load" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              Muat dari Cloud
+            </button>
+            <button id="btn-supa-save" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-700 hover:bg-blue-800 text-white disabled:opacity-40 disabled:cursor-not-allowed transition">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+              Simpan ke Cloud
+            </button>
+          </div>
+        </div>
+
+        <!-- Copyable SQL Snippet -->
+        <div class="rounded-xl bg-slate-900 border border-slate-700 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-200">SQL Setup Tabel Supabase (jalankan di SQL Editor)</span>
+            <button id="btn-copy-sql" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-emerald-300 border border-slate-600 transition">
+              <i data-lucide="copy" class="w-3 h-3"></i>
+              Salin SQL
+            </button>
+          </div>
+          <pre id="sql-snippet" class="text-[11px] text-emerald-300 font-mono overflow-x-auto leading-relaxed">create table if not exists cost_saving_projects (
+  id text primary key,
+  name text not null,
+  payload jsonb not null,
+  updated_at timestamptz default now()
+);</pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white mt-auto">
+    Cost Saving Builder &bull; Single-File HTML siap deploy ke GitHub Pages &amp; integrasi Supabase
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: BULK PASTE SAP                                                 -->
+  <!-- ===================================================================== -->
+  <div id="bulk-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl my-auto overflow-hidden">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <i data-lucide="clipboard-paste" class="w-4 h-4 text-amber-400"></i>
+            Bulk Paste SAP (Satu Kali Tempel)
+          </h2>
+          <p class="text-xs text-slate-300 mt-0.5">Tempel masing-masing kolom menurun dari SAP (ME2N) secara berdampingan, lalu klik "Masukkan ke Tabel".</p>
+        </div>
+        <button id="btn-close-bulk" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="bulk-target-vendor" class="block text-xs font-semibold text-slate-700 mb-1">Masukkan Harga ke Vendor:</label>
+            <select id="bulk-target-vendor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-700"></select>
+          </div>
+          <div>
+            <label for="bulk-target-round" class="block text-xs font-semibold text-slate-700 mb-1">Target Ronde:</label>
+            <select id="bulk-target-round" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-700">
+              <option value="before">BEFORE NEGO</option>
+              <option value="nego">NEGO 1st ROUND</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label for="bulk-col-item" class="block text-xs font-semibold text-slate-700 mb-1">Short Text (ITEM)</label>
+            <textarea id="bulk-col-item" rows="7" placeholder="Cutting Wheels 4&quot; @Lippro&#10;Cutting Wheels 4&quot; Lippro&#10;Packing Tombo Seal Flange 2 1/2&quot;" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-navy-700"></textarea>
+          </div>
+          <div>
+            <label for="bulk-col-qty" class="block text-xs font-semibold text-slate-700 mb-1">Quantity (QTY)</label>
+            <textarea id="bulk-col-qty" rows="7" placeholder="3&#10;15&#10;5&#10;2" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-navy-700"></textarea>
+          </div>
+          <div>
+            <label for="bulk-col-price" class="block text-xs font-semibold text-slate-700 mb-1">Net Price (HARGA Rp)</label>
+            <textarea id="bulk-col-price" rows="7" placeholder="57.000&#10;57.000&#10;57.000&#10;10.450" class="w-full p-3 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-navy-700"></textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-200">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <input id="bulk-replace-existing" type="checkbox" class="rounded border-slate-300 text-navy-700 focus:ring-navy-700" />
+            Ganti semua baris yang ada (jika tidak dicentang, akan ditambahkan ke bawah)
+          </label>
+          <div class="flex items-center gap-2 justify-end">
+            <button id="btn-cancel-bulk" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+            <button id="btn-apply-bulk" type="button" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl text-xs font-semibold bg-navy-700 hover:bg-blue-800 text-white shadow-sm transition">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              Masukkan ke Tabel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: KELOLA VENDOR                                                  -->
+  <!-- ===================================================================== -->
+  <div id="vendor-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold">Kelola Vendor Peserta Tender</h2>
+          <p class="text-xs text-slate-300">Tambah, ubah nama, atau hapus kolom vendor.</p>
+        </div>
+        <button id="btn-close-vendor" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex items-center gap-2">
+          <input id="new-vendor-input" type="text" placeholder="Nama PT / Vendor baru..." class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-700" />
+          <button id="btn-add-vendor" type="button" class="inline-flex items-center gap-1 px-4 py-2 rounded-xl text-xs font-semibold bg-navy-700 hover:bg-blue-800 text-white transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            Tambah
+          </button>
+        </div>
+        <div id="vendor-modal-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+        <div class="flex justify-end pt-2 border-t border-slate-200">
+          <button id="btn-done-vendor" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white">Selesai</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: KONFIRMASI (Pengganti confirm() native)                        -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-sm font-bold text-slate-900">Konfirmasi</h3>
+          <p id="confirm-message" class="text-xs text-slate-600 mt-1">Apakah Anda yakin?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="btn-confirm-no" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+        <button id="btn-confirm-yes" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_DATA_KEY = 'cs_builder_sap_v2';
+    const STORAGE_SUPA_KEY = 'cs_builder_supa_v2';
+
+    /** Data contoh persis dari screenshot SAP ME2N user */
+    function createSampleState() {
+      return {
+        projectName: 'PO 4400008318 — Cutting Wheels & Packing',
+        roundBefore: 'BEFORE NEGO',
+        roundNego: 'NEGO 1st ROUND',
+        vendors: [
+          { id: 'v1', name: 'PT KARYA USAHA ANEKA TERJAYA' },
+          { id: 'v2', name: 'PT ASIAPARTS INDOTECH' },
+          { id: 'v3', name: 'PT MITRA GEMILANG SUKSES' }
+        ],
+        rows: [
+          {
+            id: 'r1',
+            item: 'Cutting Wheels 4" @Lippro',
+            qty: 3,
+            remarks: '',
+            before: { v1: 62000, v2: 57000, v3: 65000 },
+            nego:   { v1: 59000, v2: 57000, v3: 63000 },
+            awardedManual: null
+          },
+          {
+            id: 'r2',
+            item: 'Cutting Wheels 4" Lippro',
+            qty: 15,
+            remarks: '',
+            before: { v1: 62000, v2: 57000, v3: 65000 },
+            nego:   { v1: 59000, v2: 57000, v3: 63000 },
+            awardedManual: null
+          },
+          {
+            id: 'r3',
+            item: 'Cutting Wheels 4" Lippro',
+            qty: 5,
+            remarks: '',
+            before: { v1: 62000, v2: 57000, v3: 65000 },
+            nego:   { v1: 59000, v2: 57000, v3: 63000 },
+            awardedManual: null
+          },
+          {
+            id: 'r4',
+            item: 'Packing Tombo Seal Flange 2 1/2"',
+            qty: 2,
+            remarks: '',
+            before: { v1: 12000, v2: 10450, v3: 13500 },
+            nego:   { v1: 11000, v2: 10450, v3: 12500 },
+            awardedManual: null
+          }
+        ]
+      };
+    }
+
+    let state = loadLocalState();
+    let activeRoundView = 'before'; // 'before' | 'nego' | 'both'
+    let supabaseClient = null;
+    let pendingConfirmCb = null;
+
+    // --- UTILITIES ---
+    function uid(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    /** Sanitasi format angka SAP / Indonesia: '57.000' -> 57000, '1.250.000,50' -> 1250000.5 */
+    function sanitizeNumber(raw) {
+      if (raw === null || raw === undefined) return 0;
+      let s = String(raw).trim();
+      if (!s) return 0;
+      // Buang Rp, IDR, spasi, dsb.
+      s = s.replace(/rp|idr|\s/gi, '');
+      // Jika ada titik ribuan & koma desimal gaya Indonesia
+      if (s.includes('.') && s.includes(',')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else if (s.includes(',')) {
+        // Jika hanya koma: anggap desimal bila <=2 digit di belakang koma, selain itu ribuan
+        const parts = s.split(',');
+        if (parts.length === 2 && parts[1].length <= 2) {
+          s = s.replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes('.')) {
+        // Pada konteks harga Rupiah SAP (mis. 57.000 atau 1.000.000), titik adalah pemisah ribuan
+        s = s.replace(/\./g, '');
+      }
+      s = s.replace(/[^0-9.-]/g, '');
+      const num = parseFloat(s);
+      return isFinite(num) && num >= 0 ? num : 0;
+    }
+
+    function fmtNum(val) {
+      const n = Number(val || 0);
+      if (!isFinite(n) || n === 0) return '';
+      return Math.round(n).toLocaleString('id-ID');
+    }
+
+    function fmtRp(val) {
+      const n = Number(val || 0);
+      if (!isFinite(n)) return '0';
+      return Math.round(n).toLocaleString('id-ID');
+    }
+
+    function fmtPct(ratio) {
+      if (!isFinite(ratio) || isNaN(ratio)) return '0,00%';
+      return (ratio * 100).toLocaleString('id-ID', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + '%';
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function colToLetter(col) {
+      let temp = col;
+      let letter = '';
+      while (temp > 0) {
+        const mod = (temp - 1) % 26;
+        letter = String.fromCharCode(65 + mod) + letter;
+        temp = Math.floor((temp - mod) / 26);
+      }
+      return letter;
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const cls = {
+        success: 'bg-emerald-700 border-emerald-500 text-white',
+        info: 'bg-navy-900 border-slate-700 text-white',
+        error: 'bg-rose-700 border-rose-500 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg border transition-all duration-300 ${cls[type] || cls.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 280);
+      }, 3200);
+    }
+
+    function openConfirm(title, msg, cb) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      pendingConfirmCb = cb;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeConfirm() {
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      pendingConfirmCb = null;
+    }
+
+    // --- STORAGE ---
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.vendors) && Array.isArray(parsed.rows)) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      return createSampleState();
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error(e);
+      }
+      updateHeaderStats();
+    }
+
+    function createEmptyRow() {
+      const before = {};
+      const nego = {};
+      state.vendors.forEach(v => {
+        before[v.id] = 0;
+        nego[v.id] = 0;
+      });
+      return { id: uid('r'), item: '', qty: 1, remarks: '', before, nego, awardedManual: null };
+    }
+
+    // --- KALKULASI COST SAVING ---
+    function computeRowMetrics(row) {
+      const beforeVals = state.vendors.map(v => Number(row.before?.[v.id] || 0)).filter(n => n > 0);
+      const marketRef = beforeVals.length ? beforeVals.reduce((a, b) => a + b, 0) / beforeVals.length : 0;
+
+      const negoVals = state.vendors.map(v => Number(row.nego?.[v.id] || 0)).filter(n => n > 0);
+      const finalNego = negoVals.length ? Math.min(...negoVals) : 0;
+
+      const savings1 = marketRef - finalNego;
+      const savings1Pct = marketRef > 0 ? savings1 / marketRef : 0;
+
+      const awardedPrice = (row.awardedManual !== null && row.awardedManual !== undefined && row.awardedManual > 0)
+        ? Number(row.awardedManual)
+        : finalNego;
+
+      const savings2 = finalNego - awardedPrice;
+      const totalSavings = savings1 + savings2;
+      const totalSavingsPct = marketRef > 0 ? totalSavings / marketRef : 0;
+
+      return { marketRef, finalNego, savings1, savings1Pct, awardedPrice, savings2, totalSavings, totalSavingsPct };
+    }
+
+    function updateHeaderStats() {
+      let totalEstSaving = 0;
+      state.rows.forEach(r => {
+        const m = computeRowMetrics(r);
+        totalEstSaving += m.totalSavings * (Number(r.qty) || 1);
+      });
+      document.getElementById('stat-rows').textContent = state.rows.length;
+      document.getElementById('stat-saving').textContent = 'Rp ' + fmtRp(totalEstSaving);
+      document.getElementById('vendor-count-badge').textContent = state.vendors.length;
+    }
+
+    // --- SMART MULTI-ROW & TAB PASTE HANDLER ---
+    function getColumnOrder() {
+      // Urutan kolom pada grid: item, qty, v1, v2, v3, ..., remarks
+      return [
+        { key: 'item', label: 'ITEM', type: 'text' },
+        { key: 'qty', label: 'QTY', type: 'number' },
+        ...state.vendors.map(v => ({ key: `v:${v.id}`, vendorId: v.id, label: v.name, type: 'number' })),
+        { key: 'remarks', label: 'REMARKS', type: 'text' }
+      ];
+    }
+
+    function handleGridPaste(e, round, startRowIdx, startColIdx) {
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (!text) return;
+
+      // Hanya intercept jika mengandung baris baru (\n) atau tab (\t)
+      if (!text.includes('\n') && !text.includes('\r') && !text.includes('\t')) {
+        return;
+      }
+
+      e.preventDefault();
+
+      // Split baris dan hapus baris kosong di paling akhir (khas clipboard SAP / Excel)
+      const lines = text.split(/\r\n|\n|\r/);
+      while (lines.length > 0 && lines[lines.length - 1].trim() === '') {
+        lines.pop();
+      }
+      if (lines.length === 0) return;
+
+      const cols = getColumnOrder();
+      const neededRows = startRowIdx + lines.length;
+      while (state.rows.length < neededRows) {
+        state.rows.push(createEmptyRow());
+      }
+
+      lines.forEach((line, rOffset) => {
+        const targetRow = state.rows[startRowIdx + rOffset];
+        const cells = line.split('\t');
+        cells.forEach((cellVal, cOffset) => {
+          const col = cols[startColIdx + cOffset];
+          if (!col) return;
+          const trimmed = cellVal.trim();
+          if (col.key === 'item') {
+            targetRow.item = trimmed;
+          } else if (col.key === 'qty') {
+            targetRow.qty = sanitizeNumber(trimmed) || 1;
+          } else if (col.key === 'remarks') {
+            targetRow.remarks = trimmed;
+          } else if (col.vendorId) {
+            if (!targetRow[round]) targetRow[round] = {};
+            targetRow[round][col.vendorId] = sanitizeNumber(trimmed);
+          }
+        });
+      });
+
+      saveLocalState();
+      renderGrids();
+      renderPreview();
+
+      const colLabel = cols[startColIdx]?.label || 'kolom';
+      showToast(`Berhasil paste ${lines.length} baris ke kolom ${colLabel}`, 'success');
+    }
+
+    // --- RENDER GRIDS (NO MERGED CELLS) ---
+    function renderGrids() {
+      renderSingleGrid('before');
+      renderSingleGrid('nego');
+      updateHeaderStats();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderSingleGrid(round) {
+      const thead = document.getElementById(`thead-${round}`);
+      const tbody = document.getElementById(`tbody-${round}`);
+      const cols = getColumnOrder();
+
+      // Header sederhana 1 baris (tanpa merge cells untuk kenyamanan copy-paste)
+      thead.innerHTML = `
+        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-600">
+          <th class="py-2.5 px-2 text-center w-10">#</th>
+          ${cols.map(c => {
+            const align = c.type === 'number' && c.key !== 'qty' ? 'text-right' : (c.key === 'qty' ? 'text-center' : 'text-left');
+            const minW = c.key === 'item' ? 'min-w-[240px]' : (c.key === 'qty' ? 'w-20' : (c.key === 'remarks' ? 'min-w-[140px]' : 'min-w-[165px]'));
+            return `<th class="py-2.5 px-2.5 font-semibold ${align} ${minW}">${esc(c.label)}</th>`;
+          }).join('')}
+          <th class="py-2.5 px-2 text-center w-12">Aksi</th>
+        </tr>
+      `;
+
+      tbody.innerHTML = state.rows.map((row, rIdx) => {
+        const cellHtml = cols.map((col, cIdx) => {
+          let val = '';
+          let inputClass = '';
+          if (col.key === 'item') {
+            val = row.item || '';
+          } else if (col.key === 'qty') {
+            val = row.qty ?? '';
+            inputClass = 'text-center font-medium';
+          } else if (col.key === 'remarks') {
+            val = row.remarks || '';
+          } else if (col.vendorId) {
+            const rawNum = row[round]?.[col.vendorId] || 0;
+            val = rawNum > 0 ? fmtNum(rawNum) : '';
+            inputClass = 'text-right font-mono';
+          }
+
+          return `
+            <td class="px-1 py-1 align-middle">
+              <input
+                type="text"
+                data-round="${round}"
+                data-row="${rIdx}"
+                data-col-idx="${cIdx}"
+                data-col-key="${col.key}"
+                value="${esc(val)}"
+                placeholder="${col.vendorId ? '0' : (col.key === 'item' ? 'Paste Short Text...' : '')}"
+                class="${inputClass}"
+              />
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-1 px-2 text-center text-xs font-medium text-slate-400 select-none">${rIdx + 1}</td>
+            ${cellHtml}
+            <td class="px-1 py-1 text-center">
+              <button type="button" data-del-row="${rIdx}" class="btn-del-row p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus baris">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Attach listeners
+      tbody.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('paste', (e) => {
+          const rIdx = parseInt(inp.dataset.row, 10);
+          const cIdx = parseInt(inp.dataset.colIdx, 10);
+          handleGridPaste(e, round, rIdx, cIdx);
+        });
+
+        inp.addEventListener('input', (e) => {
+          const rIdx = parseInt(inp.dataset.row, 10);
+          const colKey = inp.dataset.colKey;
+          const row = state.rows[rIdx];
+          if (!row) return;
+
+          if (colKey === 'item') {
+            row.item = e.target.value;
+          } else if (colKey === 'qty') {
+            row.qty = sanitizeNumber(e.target.value);
+          } else if (colKey === 'remarks') {
+            row.remarks = e.target.value;
+          } else if (colKey.startsWith('v:')) {
+            const vid = colKey.slice(2);
+            if (!row[round]) row[round] = {};
+            row[round][vid] = sanitizeNumber(e.target.value);
+          }
+          saveLocalState();
+        });
+
+        // Format ulang ribuan saat keluar fokus (blur)
+        inp.addEventListener('blur', (e) => {
+          const colKey = inp.dataset.colKey;
+          if (colKey.startsWith('v:')) {
+            const rIdx = parseInt(inp.dataset.row, 10);
+            const vid = colKey.slice(2);
+            const num = state.rows[rIdx]?.[round]?.[vid] || 0;
+            e.target.value = num > 0 ? fmtNum(num) : '';
+          }
+        });
+      });
+
+      tbody.querySelectorAll('.btn-del-row').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.delRow, 10);
+          state.rows.splice(idx, 1);
+          if (state.rows.length === 0) state.rows.push(createEmptyRow());
+          saveLocalState();
+          renderGrids();
+          renderPreview();
+        });
+      });
+    }
+
+    // --- RENDER PREVIEW TEMPLATE EXCEL ---
+    function renderPreview() {
+      document.getElementById('preview-title').textContent = state.projectName || 'COST SAVING SHEET';
+      const mainDiv = document.getElementById('preview-main-table');
+      const blocksDiv = document.getElementById('preview-stacked-blocks');
+
+      const validRows = state.rows;
+      if (validRows.length === 0) {
+        mainDiv.innerHTML = `<p class="text-xs text-slate-500">Belum ada baris data.</p>`;
+        blocksDiv.innerHTML = '';
+        return;
+      }
+
+      const vendorTopHeaders = state.vendors.map(v => `<th class="excel-header">${esc(v.name)}</th>`).join('');
+      const vendorSubHeaders = state.vendors.map(() => `<th class="excel-header">HARGA</th>`).join('');
+
+      const beforeRows = validRows.map((row, idx) => {
+        const prices = state.vendors.map(v => {
+          const val = Number(row.before?.[v.id] || 0);
+          return `<td><div class="rp-cell"><span>Rp</span><span>${val > 0 ? fmtRp(val) : '-'}</span></div></td>`;
+        }).join('');
+        return `
+          <tr>
+            <td class="text-center">${idx === 0 ? 1 : ''}</td>
+            <td>${idx === 0 ? esc(state.roundBefore) : ''}</td>
+            <td>${esc(row.item)}</td>
+            <td class="text-center">${row.qty ?? ''}</td>
+            ${prices}
+            <td>${esc(row.remarks || '')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const negoRows = validRows.map((row, idx) => {
+        const prices = state.vendors.map(v => {
+          const val = Number(row.nego?.[v.id] || 0);
+          return `<td class="font-bold"><div class="rp-cell"><span>Rp</span><span>${val > 0 ? fmtRp(val) : '-'}</span></div></td>`;
+        }).join('');
+        return `
+          <tr class="font-bold">
+            <td class="text-center">${idx === 0 ? 2 : ''}</td>
+            <td>${idx === 0 ? esc(state.roundNego) : ''}</td>
+            <td>${esc(row.item)}</td>
+            <td class="text-center">${row.qty ?? ''}</td>
+            ${prices}
+            <td>${esc(row.remarks || '')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      mainDiv.innerHTML = `
+        <table class="excel-table w-full">
+          <thead>
+            <tr>
+              <th class="excel-header" rowspan="2" style="width:40px;">No</th>
+              <th class="excel-header" rowspan="2" style="min-width:130px;">NEGO</th>
+              <th class="excel-header" style="min-width:230px;">&nbsp;</th>
+              <th class="excel-header" style="width:52px;">&nbsp;</th>
+              ${vendorTopHeaders}
+              <th class="excel-header" rowspan="2" style="min-width:110px;">REMARKS</th>
+            </tr>
+            <tr>
+              <th class="excel-header">ITEM</th>
+              <th class="excel-header">QTY</th>
+              ${vendorSubHeaders}
+            </tr>
+          </thead>
+          <tbody>
+            ${beforeRows}
+            ${negoRows}
+          </tbody>
+        </table>
+      `;
+
+      // Blok Cost Saving Vertikal Per Item
+      blocksDiv.innerHTML = validRows.map((row, idx) => {
+        const m = computeRowMetrics(row);
+        const s2Str = Math.round(m.savings2) === 0 ? '-' : fmtRp(m.savings2);
+        return `
+          <div class="flex items-start gap-2.5">
+            <span class="text-xs font-semibold pt-1 w-4 text-right text-slate-600">${idx + 1}</span>
+            <div>
+              <table class="excel-table">
+                <tbody>
+                  <tr>
+                    <td style="min-width:140px;">Market Reference</td>
+                    <td><div class="rp-cell"><span>Rp</span><span>${fmtRp(m.marketRef)}</span></div></td>
+                  </tr>
+                  <tr>
+                    <td>Final Nego</td>
+                    <td><div class="rp-cell"><span>Rp</span><span>${fmtRp(m.finalNego)}</span></div></td>
+                  </tr>
+                  <tr>
+                    <td rowspan="2" style="vertical-align:middle;">Savings I</td>
+                    <td><div class="rp-cell"><span>Rp</span><span>${fmtRp(m.savings1)}</span></div></td>
+                  </tr>
+                  <tr>
+                    <td class="text-right">${fmtPct(m.savings1Pct)}</td>
+                  </tr>
+                  <tr>
+                    <td>Awarded Vendor</td>
+                    <td class="bg-blue-50/40">
+                      <div class="rp-cell">
+                        <span>Rp</span>
+                        <input
+                          type="text"
+                          data-awarded-row="${idx}"
+                          value="${fmtRp(m.awardedPrice)}"
+                          title="Klik untuk ubah Awarded Vendor secara manual"
+                          class="awarded-edit-input w-24 text-right bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-navy-700 rounded px-1"
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Savings II</td>
+                    <td><div class="rp-cell"><span>Rp</span><span>${s2Str}</span></div></td>
+                  </tr>
+                  <tr>
+                    <td rowspan="2" style="vertical-align:middle;">Total Cost Savings</td>
+                    <td><div class="rp-cell"><span>Rp</span><span>${fmtRp(m.totalSavings)}</span></div></td>
+                  </tr>
+                  <tr>
+                    <td class="text-right">${fmtPct(m.totalSavingsPct)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Allow inline edit Awarded Vendor directly inside Preview
+      blocksDiv.querySelectorAll('.awarded-edit-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const idx = parseInt(e.target.dataset.awardedRow, 10);
+          const val = sanitizeNumber(e.target.value);
+          state.rows[idx].awardedManual = val > 0 ? val : null;
+          saveLocalState();
+          renderPreview();
+        });
+      });
+    }
+
+    // --- EXPORT EXCEL (.XLSX) DENGAN RUMUS ASLI ---
+    async function exportToExcel() {
+      if (state.rows.length === 0) {
+        showToast('Tidak ada baris untuk di-export!', 'error');
+        return;
+      }
+
+      try {
+        const workbook = new ExcelJS.Workbook();
+        workbook.creator = 'Cost Saving Builder';
+        workbook.created = new Date();
+
+        const ws = workbook.addWorksheet('COST SAVING', {
+          views: [{ showGridLines: true }]
+        });
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FF000000' } },
+          left: { style: 'thin', color: { argb: 'FF000000' } },
+          bottom: { style: 'thin', color: { argb: 'FF000000' } },
+          right: { style: 'thin', color: { argb: 'FF000000' } }
+        };
+        const headerFill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FFE2E8F0' }
+        };
+        const accountingRp = '"Rp"* #,##0;-"Rp"* #,##0;"Rp"* "-"';
+
+        const firstVendorCol = 5; // E
+        const lastVendorCol = firstVendorCol + state.vendors.length - 1;
+        const remarksCol = lastVendorCol + 1;
+
+        // Header Rows 1 & 2 (Merged)
+        ws.getCell(1, 1).value = 'No';
+        ws.getCell(1, 2).value = 'NEGO';
+        ws.getCell(2, 3).value = 'ITEM';
+        ws.getCell(2, 4).value = 'QTY';
+        ws.mergeCells(1, 1, 2, 1);
+        ws.mergeCells(1, 2, 2, 2);
+
+        state.vendors.forEach((v, i) => {
+          const c = firstVendorCol + i;
+          ws.getCell(1, c).value = v.name;
+          ws.getCell(2, c).value = 'HARGA';
+        });
+
+        ws.getCell(1, remarksCol).value = 'REMARKS';
+        ws.mergeCells(1, remarksCol, 2, remarksCol);
+
+        for (let r = 1; r <= 2; r++) {
+          for (let c = 1; c <= remarksCol; c++) {
+            const cell = ws.getCell(r, c);
+            cell.fill = headerFill;
+            cell.font = { name: 'Calibri', size: 11, bold: true };
+            cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            cell.border = thinBorder;
+          }
+        }
+        ws.getRow(1).height = 24;
+        ws.getRow(2).height = 20;
+
+        // Rows: 1 BEFORE NEGO
+        const beforeStart = 3;
+        state.rows.forEach((row, idx) => {
+          const r = beforeStart + idx;
+          ws.getCell(r, 1).value = idx === 0 ? 1 : null;
+          ws.getCell(r, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+          ws.getCell(r, 2).value = idx === 0 ? state.roundBefore : null;
+          ws.getCell(r, 3).value = row.item;
+          ws.getCell(r, 4).value = Number(row.qty || 1);
+          ws.getCell(r, 4).alignment = { horizontal: 'center', vertical: 'middle' };
+          state.vendors.forEach((v, vi) => {
+            const cell = ws.getCell(r, firstVendorCol + vi);
+            const val = Number(row.before?.[v.id] || 0);
+            cell.value = val > 0 ? val : null;
+            cell.numFmt = accountingRp;
+          });
+          ws.getCell(r, remarksCol).value = row.remarks || '';
+          for (let c = 1; c <= remarksCol; c++) {
+            const cell = ws.getCell(r, c);
+            cell.font = { name: 'Calibri', size: 11 };
+            cell.border = thinBorder;
+          }
+        });
+
+        // Rows: 2 NEGO 1st ROUND (Bold)
+        const negoStart = beforeStart + state.rows.length;
+        state.rows.forEach((row, idx) => {
+          const r = negoStart + idx;
+          ws.getCell(r, 1).value = idx === 0 ? 2 : null;
+          ws.getCell(r, 1).alignment = { horizontal: 'center', vertical: 'middle' };
+          ws.getCell(r, 2).value = idx === 0 ? state.roundNego : null;
+          ws.getCell(r, 3).value = row.item;
+          ws.getCell(r, 4).value = Number(row.qty || 1);
+          ws.getCell(r, 4).alignment = { horizontal: 'center', vertical: 'middle' };
+          state.vendors.forEach((v, vi) => {
+            const cell = ws.getCell(r, firstVendorCol + vi);
+            const val = Number(row.nego?.[v.id] || 0);
+            cell.value = val > 0 ? val : null;
+            cell.numFmt = accountingRp;
+          });
+          ws.getCell(r, remarksCol).value = row.remarks || '';
+          for (let c = 1; c <= remarksCol; c++) {
+            const cell = ws.getCell(r, c);
+            cell.font = { name: 'Calibri', size: 11, bold: true };
+            cell.border = thinBorder;
+          }
+        });
+
+        // Stacked Cost Saving Blocks (with REAL native Excel formulas)
+        const firstVL = colToLetter(firstVendorCol);
+        const lastVL = colToLetter(lastVendorCol);
+        let curRow = negoStart + state.rows.length + 2;
+
+        state.rows.forEach((row, idx) => {
+          const bRow = beforeStart + idx;
+          const nRow = negoStart + idx;
+          const m = computeRowMetrics(row);
+
+          const rMarket = curRow;
+          const rFinal = curRow + 1;
+          const rSav1 = curRow + 2;
+          const rSav1Pct = curRow + 3;
+          const rAwarded = curRow + 4;
+          const rSav2 = curRow + 5;
+          const rTotSav = curRow + 6;
+          const rTotPct = curRow + 7;
+
+          ws.getCell(rMarket, 1).value = idx + 1;
+          ws.getCell(rMarket, 1).alignment = { horizontal: 'right', vertical: 'middle' };
+          ws.getCell(rMarket, 1).font = { name: 'Calibri', size: 11 };
+
+          ws.getCell(rMarket, 2).value = 'Market Reference';
+          ws.getCell(rFinal, 2).value = 'Final Nego';
+          ws.getCell(rSav1, 2).value = 'Savings I';
+          ws.mergeCells(rSav1, 2, rSav1Pct, 2);
+          ws.getCell(rSav1, 2).alignment = { vertical: 'middle' };
+
+          ws.getCell(rAwarded, 2).value = 'Awarded Vendor';
+          ws.getCell(rSav2, 2).value = 'Savings II';
+          ws.getCell(rTotSav, 2).value = 'Total Cost Savings';
+          ws.mergeCells(rTotSav, 2, rTotPct, 2);
+          ws.getCell(rTotSav, 2).alignment = { vertical: 'middle' };
+
+          ws.getCell(rMarket, 3).value = {
+            formula: `IFERROR(AVERAGE(${firstVL}${bRow}:${lastVL}${bRow}),0)`,
+            result: m.marketRef
+          };
+          ws.getCell(rMarket, 3).numFmt = accountingRp;
+
+          ws.getCell(rFinal, 3).value = {
+            formula: `IFERROR(MIN(${firstVL}${nRow}:${lastVL}${nRow}),0)`,
+            result: m.finalNego
+          };
+          ws.getCell(rFinal, 3).numFmt = accountingRp;
+
+          ws.getCell(rSav1, 3).value = {
+            formula: `C${rMarket}-C${rFinal}`,
+            result: m.savings1
+          };
+          ws.getCell(rSav1, 3).numFmt = accountingRp;
+
+          ws.getCell(rSav1Pct, 3).value = {
+            formula: `IFERROR(C${rSav1}/C${rMarket},0)`,
+            result: m.savings1Pct
+          };
+          ws.getCell(rSav1Pct, 3).numFmt = '0.00%';
+          ws.getCell(rSav1Pct, 3).alignment = { horizontal: 'right' };
+
+          if (row.awardedManual !== null && row.awardedManual !== undefined && row.awardedManual > 0) {
+            ws.getCell(rAwarded, 3).value = Number(row.awardedManual);
+          } else {
+            ws.getCell(rAwarded, 3).value = { formula: `C${rFinal}`, result: m.awardedPrice };
+          }
+          ws.getCell(rAwarded, 3).numFmt = accountingRp;
+
+          ws.getCell(rSav2, 3).value = {
+            formula: `C${rFinal}-C${rAwarded}`,
+            result: m.savings2
+          };
+          ws.getCell(rSav2, 3).numFmt = accountingRp;
+
+          ws.getCell(rTotSav, 3).value = {
+            formula: `C${rSav1}+C${rSav2}`,
+            result: m.totalSavings
+          };
+          ws.getCell(rTotSav, 3).numFmt = accountingRp;
+
+          ws.getCell(rTotPct, 3).value = {
+            formula: `IFERROR(C${rTotSav}/C${rMarket},0)`,
+            result: m.totalSavingsPct
+          };
+          ws.getCell(rTotPct, 3).numFmt = '0.00%';
+          ws.getCell(rTotPct, 3).alignment = { horizontal: 'right' };
+
+          for (let r = rMarket; r <= rTotPct; r++) {
+            for (let c = 2; c <= 3; c++) {
+              const cell = ws.getCell(r, c);
+              cell.border = thinBorder;
+              cell.font = { name: 'Calibri', size: 11 };
+            }
+          }
+
+          curRow += 9;
+        });
+
+        // Column widths
+        ws.getColumn(1).width = 6;
+        ws.getColumn(2).width = 20;
+        ws.getColumn(3).width = 34;
+        ws.getColumn(4).width = 8;
+        state.vendors.forEach((v, i) => {
+          ws.getColumn(firstVendorCol + i).width = Math.max(22, Math.min(36, v.name.length + 4));
+        });
+        ws.getColumn(remarksCol).width = 18;
+
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const fileName = (state.projectName || 'Cost_Saving')
+          .replace(/[^a-zA-Z0-9_-]+/g, '_')
+          .slice(0, 45) + '.xlsx';
+        saveAs(blob, fileName);
+
+        showToast(`Berhasil export ${fileName} dengan rumus Excel asli!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal export Excel: ' + (err.message || err), 'error');
+      }
+    }
+
+    // --- VENDOR MANAGER ---
+    function renderVendorModalList() {
+      const list = document.getElementById('vendor-modal-list');
+      list.innerHTML = state.vendors.map((v, i) => `
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2">
+          <span class="w-6 h-6 rounded-lg bg-slate-200 text-slate-700 text-[11px] font-bold flex items-center justify-center shrink-0">${i + 1}</span>
+          <input type="text" data-vid="${v.id}" value="${esc(v.name)}" class="vendor-edit-name flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-navy-700" />
+          <button type="button" data-del-vid="${v.id}" class="btn-del-vendor p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus vendor">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('.vendor-edit-name').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const v = state.vendors.find(x => x.id === e.target.dataset.vid);
+          if (v && e.target.value.trim()) {
+            v.name = e.target.value.trim().toUpperCase();
+            saveLocalState();
+            renderGrids();
+            renderPreview();
+          }
+        });
+      });
+
+      list.querySelectorAll('.btn-del-vendor').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.vendors.length <= 1) {
+            showToast('Minimal harus ada 1 vendor!', 'error');
+            return;
+          }
+          const vid = btn.dataset.delVid;
+          openConfirm('Hapus Vendor?', 'Seluruh harga dari vendor ini akan dihapus.', () => {
+            state.vendors = state.vendors.filter(x => x.id !== vid);
+            state.rows.forEach(r => {
+              if (r.before) delete r.before[vid];
+              if (r.nego) delete r.nego[vid];
+            });
+            saveLocalState();
+            renderVendorModalList();
+            renderGrids();
+            renderPreview();
+            showToast('Vendor dihapus.', 'info');
+          });
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- SUPABASE ---
+    function updateSupabaseStatus(connected) {
+      const badge = document.getElementById('conn-badge');
+      const btnLoad = document.getElementById('btn-supa-load');
+      const btnSave = document.getElementById('btn-supa-save');
+      if (connected) {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Cloud Connected (Supabase)`;
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-950/60 text-emerald-300 border border-emerald-700';
+        btnLoad.disabled = false;
+        btnSave.disabled = false;
+      } else {
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Mode Lokal (Offline Ready)`;
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        btnLoad.disabled = true;
+        btnSave.disabled = true;
+      }
+    }
+
+    function initSupabase() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(STORAGE_SUPA_KEY) || 'null');
+        if (cfg?.url && cfg?.key && window.supabase) {
+          document.getElementById('supa-url').value = cfg.url;
+          document.getElementById('supa-key').value = cfg.key;
+          supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
+          updateSupabaseStatus(true);
+        } else {
+          updateSupabaseStatus(false);
+        }
+      } catch {
+        updateSupabaseStatus(false);
+      }
+    }
+
+    // --- EVENTS ---
+    function bindEvents() {
+      // Main tabs
+      const tabs = ['input', 'preview', 'supabase'];
+      tabs.forEach(t => {
+        document.getElementById(`tab-btn-${t}`).addEventListener('click', () => {
+          tabs.forEach(other => {
+            const btn = document.getElementById(`tab-btn-${other}`);
+            const content = document.getElementById(`tab-content-${other}`);
+            if (other === t) {
+              btn.className = 'tab-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-navy-900 text-white shadow-sm transition';
+              content.classList.remove('hidden');
+            } else {
+              btn.className = 'tab-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
+              content.classList.add('hidden');
+            }
+          });
+          if (t === 'preview') renderPreview();
+        });
+      });
+
+      // Round toggle
+      const setRoundView = (mode) => {
+        activeRoundView = mode;
+        const btnB = document.getElementById('round-toggle-before');
+        const btnN = document.getElementById('round-toggle-nego');
+        const btnBoth = document.getElementById('round-toggle-both');
+        const cardB = document.getElementById('grid-card-before');
+        const cardN = document.getElementById('grid-card-nego');
+
+        const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy-900 shadow-sm transition';
+        const idleCls = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+
+        btnB.className = mode === 'before' ? activeCls : idleCls;
+        btnN.className = mode === 'nego' ? activeCls : idleCls;
+        btnBoth.className = mode === 'both' ? activeCls : idleCls;
+
+        cardB.classList.toggle('hidden', mode === 'nego');
+        cardN.classList.toggle('hidden', mode === 'before');
+      };
+      document.getElementById('round-toggle-before').addEventListener('click', () => setRoundView('before'));
+      document.getElementById('round-toggle-nego').addEventListener('click', () => setRoundView('nego'));
+      document.getElementById('round-toggle-both').addEventListener('click', () => setRoundView('both'));
+
+      // Project metadata
+      document.getElementById('project-name').value = state.projectName;
+      document.getElementById('round-before-label').value = state.roundBefore;
+      document.getElementById('round-nego-label').value = state.roundNego;
+      document.getElementById('grid-title-before').textContent = state.roundBefore;
+      document.getElementById('grid-title-nego').textContent = state.roundNego;
+
+      document.getElementById('project-name').addEventListener('input', (e) => {
+        state.projectName = e.target.value;
+        saveLocalState();
+      });
+      document.getElementById('round-before-label').addEventListener('input', (e) => {
+        state.roundBefore = e.target.value;
+        document.getElementById('grid-title-before').textContent = state.roundBefore;
+        saveLocalState();
+      });
+      document.getElementById('round-nego-label').addEventListener('input', (e) => {
+        state.roundNego = e.target.value;
+        document.getElementById('grid-title-nego').textContent = state.roundNego;
+        saveLocalState();
+      });
+
+      // Grid actions
+      document.getElementById('btn-add-row').addEventListener('click', () => {
+        state.rows.push(createEmptyRow());
+        saveLocalState();
+        renderGrids();
+        showToast('Baris baru ditambahkan.', 'info');
+      });
+
+      document.getElementById('btn-clear-rows').addEventListener('click', () => {
+        openConfirm('Bersihkan Semua Baris?', 'Seluruh data item akan dihapus dan diganti 1 baris kosong.', () => {
+          state.rows = [createEmptyRow()];
+          saveLocalState();
+          renderGrids();
+          renderPreview();
+          showToast('Tabel dibersihkan.', 'info');
+        });
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        openConfirm('Muat Data Contoh SAP?', 'Data saat ini akan diganti dengan 4 baris contoh dari SAP ME2N.', () => {
+          state = createSampleState();
+          document.getElementById('project-name').value = state.projectName;
+          document.getElementById('round-before-label').value = state.roundBefore;
+          document.getElementById('round-nego-label').value = state.roundNego;
+          saveLocalState();
+          renderGrids();
+          renderPreview();
+          showToast('Data contoh SAP berhasil dimuat!', 'success');
+        });
+      });
+
+      // Bulk Paste SAP modal
+      const bulkModal = document.getElementById('bulk-modal');
+      document.getElementById('btn-open-bulk').addEventListener('click', () => {
+        const sel = document.getElementById('bulk-target-vendor');
+        sel.innerHTML = state.vendors.map(v => `<option value="${v.id}">${esc(v.name)}</option>`).join('');
+        // Default ke PT ASIAPARTS INDOTECH bila ada
+        const asia = state.vendors.find(v => v.name.includes('ASIAPARTS'));
+        if (asia) sel.value = asia.id;
+        bulkModal.classList.remove('hidden');
+        bulkModal.classList.add('flex');
+      });
+      const closeBulk = () => { bulkModal.classList.add('hidden'); bulkModal.classList.remove('flex'); };
+      document.getElementById('btn-close-bulk').addEventListener('click', closeBulk);
+      document.getElementById('btn-cancel-bulk').addEventListener('click', closeBulk);
+
+      document.getElementById('btn-apply-bulk').addEventListener('click', () => {
+        const vid = document.getElementById('bulk-target-vendor').value;
+        const round = document.getElementById('bulk-target-round').value;
+        const replace = document.getElementById('bulk-replace-existing').checked;
+
+        const cleanLines = (txt) => {
+          const arr = txt.split(/\r\n|\n|\r/);
+          while (arr.length > 0 && arr[arr.length - 1].trim() === '') arr.pop();
+          return arr;
+        };
+
+        const itemsArr = cleanLines(document.getElementById('bulk-col-item').value);
+        const qtyArr = cleanLines(document.getElementById('bulk-col-qty').value);
+        const priceArr = cleanLines(document.getElementById('bulk-col-price').value);
+        const maxLen = Math.max(itemsArr.length, qtyArr.length, priceArr.length);
+
+        if (maxLen === 0) {
+          showToast('Tempel minimal satu kolom terlebih dahulu!', 'error');
+          return;
+        }
+
+        if (replace) {
+          state.rows = [];
+        }
+
+        for (let i = 0; i < maxLen; i++) {
+          const row = createEmptyRow();
+          row.item = (itemsArr[i] || '').trim();
+          row.qty = qtyArr[i] !== undefined ? (sanitizeNumber(qtyArr[i]) || 1) : 1;
+          row[round][vid] = priceArr[i] !== undefined ? sanitizeNumber(priceArr[i]) : 0;
+          state.rows.push(row);
+        }
+
+        saveLocalState();
+        renderGrids();
+        renderPreview();
+        closeBulk();
+
+        document.getElementById('bulk-col-item').value = '';
+        document.getElementById('bulk-col-qty').value = '';
+        document.getElementById('bulk-col-price').value = '';
+
+        showToast(`Berhasil memasukkan ${maxLen} baris dari Bulk Paste SAP!`, 'success');
+      });
+
+      // Vendor modal
+      const vendorModal = document.getElementById('vendor-modal');
+      document.getElementById('btn-open-vendors').addEventListener('click', () => {
+        renderVendorModalList();
+        vendorModal.classList.remove('hidden');
+        vendorModal.classList.add('flex');
+      });
+      const closeVendor = () => { vendorModal.classList.add('hidden'); vendorModal.classList.remove('flex'); };
+      document.getElementById('btn-close-vendor').addEventListener('click', closeVendor);
+      document.getElementById('btn-done-vendor').addEventListener('click', closeVendor);
+
+      document.getElementById('btn-add-vendor').addEventListener('click', () => {
+        const inp = document.getElementById('new-vendor-input');
+        const name = inp.value.trim().toUpperCase();
+        if (!name) return;
+        const vid = uid('v');
+        state.vendors.push({ id: vid, name });
+        state.rows.forEach(r => {
+          r.before[vid] = 0;
+          r.nego[vid] = 0;
+        });
+        inp.value = '';
+        saveLocalState();
+        renderVendorModalList();
+        renderGrids();
+        renderPreview();
+        showToast(`Vendor "${name}" ditambahkan.`, 'success');
+      });
+
+      // Confirm modal
+      document.getElementById('btn-confirm-no').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+        if (typeof pendingConfirmCb === 'function') pendingConfirmCb();
+        closeConfirm();
+      });
+
+      // Export Excel
+      document.getElementById('btn-export-excel').addEventListener('click', exportToExcel);
+
+      // Supabase Actions
+      document.getElementById('btn-supa-connect').addEventListener('click', () => {
+        const url = document.getElementById('supa-url').value.trim();
+        const key = document.getElementById('supa-key').value.trim();
+        if (!url || !key) {
+          showToast('URL dan Anon Key wajib diisi!', 'error');
+          return;
+        }
+        localStorage.setItem(STORAGE_SUPA_KEY, JSON.stringify({ url, key }));
+        supabaseClient = window.supabase.createClient(url, key);
+        updateSupabaseStatus(true);
+        showToast('Konfigurasi Supabase tersimpan!', 'success');
+      });
+
+      document.getElementById('btn-supa-disconnect').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_SUPA_KEY);
+        supabaseClient = null;
+        document.getElementById('supa-url').value = '';
+        document.getElementById('supa-key').value = '';
+        updateSupabaseStatus(false);
+        showToast('Koneksi Supabase diputus. Kembali ke Mode Lokal.', 'info');
+      });
+
+      document.getElementById('btn-supa-save').addEventListener('click', async () => {
+        if (!supabaseClient) return;
+        try {
+          const { error } = await supabaseClient.from('cost_saving_projects').upsert({
+            id: 'default_sap_project',
+            name: state.projectName || 'Cost Saving SAP',
+            payload: state,
+            updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+          showToast('Data berhasil disimpan ke Supabase!', 'success');
+        } catch (err) {
+          showToast('Gagal simpan ke Supabase: ' + (err.message || err), 'error');
+        }
+      });
+
+      document.getElementById('btn-supa-load').addEventListener('click', async () => {
+        if (!supabaseClient) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('cost_saving_projects')
+            .select('payload')
+            .eq('id', 'default_sap_project')
+            .single();
+          if (error) throw error;
+          if (data?.payload) {
+            state = data.payload;
+            saveLocalState();
+            renderGrids();
+            renderPreview();
+            showToast('Data berhasil dimuat dari Supabase!', 'success');
+          }
+        } catch (err) {
+          showToast('Gagal memuat dari Supabase: ' + (err.message || err), 'error');
+        }
+      });
+
+      document.getElementById('btn-copy-sql').addEventListener('click', () => {
+        const sqlText = document.getElementById('sql-snippet').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = sqlText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('SQL berhasil disalin ke clipboard!', 'success');
+      });
+    }
+
+    // Boot
+    document.addEventListener('DOMContentLoaded', () => {
+      initSupabase();
+      bindEvents();
+      renderGrids();
+      renderPreview();
+    });
+  </script>
+</body>
+</html>
