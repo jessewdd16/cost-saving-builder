@@ -186,7 +186,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-semibold text-sm sm:text-base">Cost Saving View (Preview Excel)</h2>
-            <p class="text-xs text-slate-500">Format matrix per ronde &amp; vendor — langsung sama saat di-Export Excel.</p>
+            <p class="text-xs text-slate-500">Format matrix per ronde &amp; vendor — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
           </div>
           <div class="flex items-center gap-2 text-xs text-slate-500">
             <label for="marketRefInput" class="font-medium">Market Ref (opsional):</label>
@@ -210,7 +210,7 @@
           <span class="text-[11px] text-slate-500">Bisa hapus vendor jika salah</span>
         </div>
         <div class="flex gap-2">
-          <input id="newVendorInput" type="text" placeholder="Ketik nama vendor baru, contoh: PT MITRA GEMILANG SUKSES" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <input id="newVendorInput" type="text" placeholder="Ketik nama vendor baru, contoh: PT GEMILANG JAYA BERSAMA" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
           <button id="addVendorBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
             Tambah
           </button>
@@ -297,7 +297,7 @@
     </section>
   </main>
 
-  <!-- Modal: Bulk Paste SAP ME2N (3 Kolom Terpisah + Vendor Manual) -->
+  <!-- Modal: Bulk Paste SAP ME2N (3 Kolom Terpisah + Vendor Manual & Sinkron) -->
   <div id="bulkPasteModal" class="hidden fixed inset-0 z-50 bg-black/50 glass flex items-center justify-center p-4">
     <div class="w-full max-w-4xl rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -310,7 +310,10 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <select id="pasteRoundSelect" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm"></select>
-        <input id="pasteVendorInput" list="vendorSuggestions" type="text" placeholder="Ketik nama vendor (contoh: PT KARYA USAHA ANEKA TERJAYA)" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+        <div class="flex gap-2">
+          <input id="pasteVendorInput" list="vendorSuggestions" type="text" placeholder="Ketik atau pilih vendor..." class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <select id="pasteVendorQuickSelect" aria-label="Pilih Vendor Cepat" class="h-10 px-2.5 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs max-w-[170px]"></select>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -614,6 +617,26 @@
       }, 8000);
     }
 
+    function syncVendorControls(preferredValue = '') {
+      const vendors = [...new Set(state.vendors.map((v) => String(v || '').trim().toUpperCase()).filter(Boolean))];
+      const dl = document.getElementById('vendorSuggestions');
+      if (dl) {
+        dl.innerHTML = vendors.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+      }
+
+      const quickSel = document.getElementById('pasteVendorQuickSelect');
+      const pasteInput = document.getElementById('pasteVendorInput');
+      if (quickSel) {
+        quickSel.innerHTML = `<option value="">-- Pilih Vendor --</option>` +
+          vendors.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        const target = (preferredValue || pasteInput?.value || vendors[0] || '').toUpperCase();
+        if (vendors.includes(target)) {
+          quickSel.value = target;
+          if (pasteInput && !pasteInput.value) pasteInput.value = target;
+        }
+      }
+    }
+
     function renderSelects() {
       const roundSel = document.getElementById('activeRoundSelect');
       roundSel.innerHTML = state.rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
@@ -621,13 +644,7 @@
       const pasteRoundSel = document.getElementById('pasteRoundSelect');
       pasteRoundSel.innerHTML = state.rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
 
-      const dl = document.getElementById('vendorSuggestions');
-      dl.innerHTML = state.vendors.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
-
-      const pasteVendorInput = document.getElementById('pasteVendorInput');
-      if (pasteVendorInput && !pasteVendorInput.value) {
-        pasteVendorInput.value = state.vendors[0] || '';
-      }
+      syncVendorControls();
     }
 
     function renderGrid() {
@@ -746,8 +763,8 @@
 
     function buildExcelHtmlTable(data) {
       const { vendors, roundBlocks, itemSummaries } = data;
-      const vendorHeaders = vendors.map((v) => `<th colspan="2" style="background:#d9e1f2;font-weight:700;text-align:center;">${escapeHtml(v)}</th>`).join('');
-      const vendorSubHeaders = vendors.map(() => `<th style="background:#eef2f9;width:36px;text-align:center;"></th><th style="background:#eef2f9;text-align:center;">HARGA</th>`).join('');
+      const vendorHeaders = vendors.map((v) => `<th style="background:#d9e1f2;font-weight:700;text-align:center;">${escapeHtml(v)}</th>`).join('');
+      const vendorSubHeaders = vendors.map(() => `<th style="background:#eef2f9;text-align:center;">HARGA</th>`).join('');
 
       let bodyHtml = '';
       roundBlocks.forEach((blk) => {
@@ -756,8 +773,8 @@
           const cells = vendors.map((v) => {
             const val = row.vendorPrices[v];
             return val === null
-              ? `<td style="text-align:center;">Rp</td><td style="text-align:right;color:#94a3b8;">-</td>`
-              : `<td style="text-align:center;">Rp</td><td style="text-align:right;">${formatNumId(val)}</td>`;
+              ? `<td style="text-align:right;color:#94a3b8;">-</td>`
+              : `<td style="text-align:right;mso-number-format:'#,##0';">${formatNumId(val)}</td>`;
           }).join('');
           bodyHtml += `
             <tr>
@@ -771,25 +788,24 @@
         });
       });
 
-      // Explicit blank spacer rows so Excel keeps vertical distance between NEGO table and Market Reference blocks
-      const totalCols = 4 + vendors.length * 2 + 1;
+      const totalCols = 4 + vendors.length + 1;
       const gapRows = `
-        <tr style="height:20px;"><td colspan="${totalCols}" style="border:none;mso-height-source:userset;height:20pt;"></td></tr>
-        <tr style="height:20px;"><td colspan="${totalCols}" style="border:none;mso-height-source:userset;height:20pt;"></td></tr>
+        <tr style="height:24px;"><td colspan="${totalCols}" style="border:none;mso-height-source:userset;height:24pt;"></td></tr>
+        <tr style="height:24px;"><td colspan="${totalCols}" style="border:none;mso-height-source:userset;height:24pt;"></td></tr>
       `;
 
       const summaryHtml = itemSummaries.map((s) => `
-        <table style="border-collapse:collapse;margin-top:14px;width:360px;">
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;width:24px;">${s.no}</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Market Reference</td><td style="border:1px solid #94a3b8;padding:4px 8px;width:34px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.marketRef)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Final Nego</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.finalNego)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Savings I</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.savingsI)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;" colspan="2">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Awarded Vendor</td><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2">${escapeHtml(s.awardedVendor)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Savings II</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:center;">-</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Total Cost Savings</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.totalCostSavings)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;" colspan="2">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
+        <table style="border-collapse:collapse;margin-top:14px;width:320px;">
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;width:24px;">${s.no}</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Market Reference</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;mso-number-format:'#,##0';">${formatNumId(s.marketRef)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Final Nego</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;mso-number-format:'#,##0';">${formatNumId(s.finalNego)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Savings I</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;mso-number-format:'#,##0';">${formatNumId(s.savingsI)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Awarded Vendor</td><td style="border:1px solid #94a3b8;padding:4px 8px;">${escapeHtml(s.awardedVendor)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Savings II</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:center;">-</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Total Cost Savings</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;mso-number-format:'#,##0';">${formatNumId(s.totalCostSavings)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
         </table>
-        <table style="border-collapse:collapse;width:360px;"><tr style="height:14px;"><td colspan="4" style="border:none;height:14pt;"></td></tr></table>
+        <table style="border-collapse:collapse;width:320px;"><tr style="height:16px;"><td colspan="3" style="border:none;height:16pt;"></td></tr></table>
       `).join('');
 
       return `
@@ -833,8 +849,8 @@
         return;
       }
 
-      const vendorHeaders = data.vendors.map((v) => `<th colspan="2" class="bg-slate-100 dark:bg-zinc-800 text-center font-semibold">${escapeHtml(v)}</th>`).join('');
-      const vendorSub = data.vendors.map(() => `<th class="bg-slate-50 dark:bg-zinc-900 w-9 text-center text-[10px]"></th><th class="bg-slate-50 dark:bg-zinc-900 text-center text-[10px]">HARGA</th>`).join('');
+      const vendorHeaders = data.vendors.map((v) => `<th class="bg-slate-100 dark:bg-zinc-800 text-center font-semibold">${escapeHtml(v)}</th>`).join('');
+      const vendorSub = data.vendors.map(() => `<th class="bg-slate-50 dark:bg-zinc-900 text-center text-[10px]">HARGA</th>`).join('');
 
       let rowsHtml = '';
       data.roundBlocks.forEach((blk) => {
@@ -843,9 +859,9 @@
           const vCells = data.vendors.map((v) => {
             const val = row.vendorPrices[v];
             if (val === null) {
-              return `<td class="text-center text-slate-400">Rp</td><td class="text-right text-slate-400">-</td>`;
+              return `<td class="text-right text-slate-400">-</td>`;
             }
-            return `<td class="text-center font-medium">Rp</td><td class="text-right font-medium">${formatNumId(val)}</td>`;
+            return `<td class="text-right font-medium">${formatNumId(val)}</td>`;
           }).join('');
           rowsHtml += `
             <tr>
@@ -886,12 +902,12 @@
             <span class="text-emerald-600 dark:text-emerald-400 shrink-0">${s.savingsPct.toFixed(2).replace('.', ',')}%</span>
           </div>
           <div class="divide-y divide-slate-200/70 dark:divide-zinc-800/70">
-            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Market Reference</span><span class="font-medium">${formatRp(s.marketRef)}</span></div>
-            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Final Nego</span><span class="font-medium">${formatRp(s.finalNego)}</span></div>
-            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Savings I</span><span class="font-semibold text-emerald-600">${formatRp(s.savingsI)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Market Reference</span><span class="font-medium">${formatNumId(s.marketRef)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Final Nego</span><span class="font-medium">${formatNumId(s.finalNego)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Savings I</span><span class="font-semibold text-emerald-600">${formatNumId(s.savingsI)}</span></div>
             <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Awarded Vendor</span><span class="font-medium truncate max-w-[190px]">${escapeHtml(s.awardedVendor)}</span></div>
             <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Savings II</span><span>-</span></div>
-            <div class="flex justify-between px-3 py-1.5 bg-slate-50/70 dark:bg-zinc-900/70 font-semibold"><span>Total Cost Savings</span><span>${formatRp(s.totalCostSavings)}</span></div>
+            <div class="flex justify-between px-3 py-1.5 bg-slate-50/70 dark:bg-zinc-900/70 font-semibold"><span>Total Cost Savings</span><span>${formatNumId(s.totalCostSavings)}</span></div>
           </div>
         </div>
       `).join('');
@@ -1126,10 +1142,29 @@
       toast('Logo perusahaan dihapus.', 'info');
     });
 
-    // Bulk Paste Modal (3 Kolom + Vendor Manual)
+    // Bulk Paste Modal (3 Kolom + Vendor Manual & Sinkron)
     const bulkModal = document.getElementById('bulkPasteModal');
+    const pasteVendorInput = document.getElementById('pasteVendorInput');
+    const pasteVendorQuickSelect = document.getElementById('pasteVendorQuickSelect');
+
+    pasteVendorQuickSelect.addEventListener('change', () => {
+      if (pasteVendorQuickSelect.value) {
+        pasteVendorInput.value = pasteVendorQuickSelect.value;
+      }
+    });
+
+    pasteVendorInput.addEventListener('input', () => {
+      const upper = pasteVendorInput.value.toUpperCase();
+      if (state.vendors.includes(upper)) {
+        pasteVendorQuickSelect.value = upper;
+      } else {
+        pasteVendorQuickSelect.value = '';
+      }
+    });
+
     document.getElementById('openBulkPasteBtn').addEventListener('click', () => {
       renderSelects();
+      syncVendorControls(pasteVendorInput.value || state.vendors[0] || '');
       bulkModal.classList.remove('hidden');
     });
     ['closeBulkPasteBtn', 'cancelBulkPasteBtn'].forEach((id) => {
@@ -1137,7 +1172,7 @@
     });
     document.getElementById('importBulkPasteBtn').addEventListener('click', () => {
       const round = document.getElementById('pasteRoundSelect').value;
-      const vendor = ensureVendorRegistered(document.getElementById('pasteVendorInput').value) || 'VENDOR';
+      const vendor = ensureVendorRegistered(pasteVendorInput.value || pasteVendorQuickSelect.value) || 'VENDOR';
       const shortTextRaw = document.getElementById('pasteShortText').value;
       const qtyRaw = document.getElementById('pasteQty').value;
       const priceRaw = document.getElementById('pastePrice').value;
@@ -1175,38 +1210,28 @@
     document.getElementById('openAuthBtn').addEventListener('click', () => authModal.classList.remove('hidden'));
     document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.add('hidden'));
 
-    // Admin Supabase Config
-    document.getElementById('connectSbBtn').addEventListener('click', () => {
-      if (!isCurrentUserAdmin()) return toast('Hanya admin yang bisa mengubah konfigurasi Supabase.', 'error');
-      const url = document.getElementById('sbUrlInput').value.trim();
-      const key = document.getElementById('sbAnonKeyInput').value.trim();
-      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
-      initSupabase(url, key);
-      toast('Konfigurasi Supabase disimpan.', 'success');
-    });
-
     document.getElementById('signInBtn').addEventListener('click', async () => {
-      if (!sbClient) return toast('Konfigurasi Supabase belum aktif. Hubungi admin.', 'error');
+      if (!sbClient) return toast('Konfigurasi Supabase belum diset oleh admin.', 'error');
       const email = document.getElementById('authEmailInput').value.trim();
       const password = document.getElementById('authPasswordInput').value;
       const { error } = await sbClient.auth.signInWithPassword({ email, password });
       if (error) return toast(error.message, 'error');
       authModal.classList.add('hidden');
-      toast('Login berhasil.', 'success');
-      refreshSessionAndProfile();
+      toast('Berhasil login.', 'success');
+      await refreshSessionAndProfile();
     });
 
     document.getElementById('signUpBtn').addEventListener('click', async () => {
-      if (!sbClient) return toast('Konfigurasi Supabase belum aktif. Hubungi admin.', 'error');
+      if (!sbClient) return toast('Konfigurasi Supabase belum diset oleh admin.', 'error');
       const email = document.getElementById('authEmailInput').value.trim();
       const password = document.getElementById('authPasswordInput').value;
       const { error } = await sbClient.auth.signUp({ email, password });
-      toast(error ? error.message : 'Registrasi berhasil. Cek email/status approval.', error ? 'error' : 'success');
+      if (error) return toast(error.message, 'error');
+      toast('Akun terdaftar. Menunggu approval admin.', 'success');
     });
 
     document.getElementById('logoutBtn').addEventListener('click', async () => {
-      if (!sbClient) return;
-      await sbClient.auth.signOut();
+      if (sbClient) await sbClient.auth.signOut();
       state.user = null;
       state.profile = null;
       renderAll();
@@ -1216,48 +1241,59 @@
     document.getElementById('checkStatusBtn').addEventListener('click', refreshSessionAndProfile);
     document.getElementById('refreshAdminBtn').addEventListener('click', loadAdminProfiles);
 
+    // Admin Supabase Config
+    document.getElementById('connectSbBtn').addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return toast('Hanya admin yang bisa mengubah konfigurasi Supabase.', 'error');
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbAnonKeyInput').value.trim();
+      if (!url || !key) return toast('URL dan Anon Key wajib diisi.', 'error');
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+      initSupabase(url, key);
+      toast('Konfigurasi Supabase tersimpan.', 'success');
+    });
+
     // Sync Cloud
     document.getElementById('syncCloudBtn').addEventListener('click', async () => {
-      if (!sbClient || !state.user) return toast('Login dulu untuk Sync Cloud.', 'error');
+      if (!sbClient || !state.user) return toast('Silakan login terlebih dahulu.', 'error');
       if (!isCurrentUserApproved()) return toast('Akun belum approved untuk Sync Cloud.', 'error');
       const payload = {
-        user_id: state.user.id,
         project_id: state.projectId,
         rounds: state.rounds,
         vendors: state.vendors,
         items: state.items,
+        updated_by: state.user.id,
         updated_at: new Date().toISOString()
       };
-      const { error } = await sbClient.from('cost_saving_projects').upsert(payload, { onConflict: 'user_id,project_id' });
-      toast(error ? error.message : 'Sync Cloud berhasil.', error ? 'error' : 'success');
+      const { error } = await sbClient.from('cost_saving_projects').upsert(payload, { onConflict: 'project_id' });
+      toast(error ? error.message : 'Berhasil Sync Cloud.', error ? 'error' : 'success');
     });
 
-    // Export Excel (.xls HTML format matching COST SAVING VIEW)
+    // Export Excel (.xls)
     document.getElementById('exportExcelBtn').addEventListener('click', () => {
       const data = buildCostSavingReportData();
+      if (!data.items.length) return toast('Tidak ada item untuk di-export.', 'error');
       const html = buildExcelHtmlTable(data);
-      const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `cost-saving-view-${state.activeRound.toLowerCase().replace(/\s+/g, '-')}.xls`;
       a.click();
       URL.revokeObjectURL(url);
-      toast('Export Excel (.xls) berhasil.', 'success');
+      toast('File Excel (.xls) berhasil diunduh.', 'success');
     });
 
-    // Boot
+    // Init
     loadLocalState();
     renderAll();
+
     try {
-      const cfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-      const url = cfg?.url || DEFAULT_SB_URL;
-      const key = cfg?.key || DEFAULT_SB_ANON_KEY;
+      const savedCfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+      const url = savedCfg?.url || DEFAULT_SB_URL;
+      const key = savedCfg?.key || DEFAULT_SB_ANON_KEY;
       document.getElementById('sbUrlInput').value = url;
       document.getElementById('sbAnonKeyInput').value = key;
-      if (url && key) {
-        initSupabase(url, key);
-      }
+      if (url && key) initSupabase(url, key);
     } catch (_) {}
   </script>
 </body>
