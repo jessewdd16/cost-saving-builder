@@ -186,7 +186,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-semibold text-sm sm:text-base">Cost Saving View (Preview Excel)</h2>
-            <p class="text-xs text-slate-500">Format matrix per ronde &amp; vendor — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
+            <p class="text-xs text-slate-500">Hanya menampilkan ronde yang terdaftar — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
           </div>
           <div class="flex items-center gap-2 text-xs text-slate-500">
             <label for="marketRefInput" class="font-medium">Market Ref (opsional):</label>
@@ -219,9 +219,22 @@
       </div>
 
       <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
-        <h2 class="font-semibold text-sm sm:text-base">Daftar Ronde Negosiasi</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold text-sm sm:text-base">Daftar Ronde Negosiasi</h2>
+          <div class="flex items-center gap-1.5 text-xs">
+            <label for="maxRoundsSelect" class="text-slate-500">Batasi:</label>
+            <select id="maxRoundsSelect" class="h-8 px-2 rounded-xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs">
+              <option value="">Semua</option>
+              <option value="1">1 Ronde (Baseline)</option>
+              <option value="2">s/d Nego 1</option>
+              <option value="3">s/d Nego 2</option>
+              <option value="4">s/d Nego 3</option>
+              <option value="5">s/d Nego 4</option>
+            </select>
+          </div>
+        </div>
         <div class="flex gap-2">
-          <input id="newRoundInput" type="text" placeholder="Contoh: NEGO FINAL" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <input id="newRoundInput" type="text" placeholder="Contoh: NEGO 3rd ROUND" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
           <button id="addRoundBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
             Tambah
           </button>
@@ -303,7 +316,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="font-semibold text-base sm:text-lg">Bulk Paste SAP ME2N</h3>
-          <p class="text-xs text-slate-500">Tempel per kolom agar urutan baris tetap presisi (Short Text, lalu QTY, lalu Harga).</p>
+          <p class="text-xs text-slate-500">Saat ganti vendor, Short Text &amp; QTY dipertahankan sebagai acuan; hanya Harga yang di-reset.</p>
         </div>
         <button id="closeBulkPasteBtn" type="button" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-lg">✕</button>
       </div>
@@ -372,6 +385,7 @@
     let sbClient = null;
     let lastAddedRound = null;
     let undoRoundTimer = null;
+    let activeBulkVendor = '';
 
     const state = {
       projectId: 'default-project',
@@ -552,6 +566,10 @@
       }
     }
 
+    function getActiveRounds() {
+      return state.rounds.length ? [...state.rounds] : ['BEFORE NEGO'];
+    }
+
     function addRoundWithUndo(rawName) {
       const clean = String(rawName || '').trim().toUpperCase();
       if (!clean) return;
@@ -570,6 +588,34 @@
       renderAll();
       syncCancelRoundButton();
       showUndoRoundToast(clean);
+    }
+
+    function deleteRound(roundName) {
+      if (!roundName) return;
+      if (roundName === 'BEFORE NEGO') {
+        toast('Ronde baseline BEFORE NEGO tidak bisa dihapus.', 'error');
+        return;
+      }
+      const count = state.items.filter((i) => i.round === roundName).length;
+      const msg = count > 0
+        ? `Hapus ronde "${roundName}" beserta ${count} item di dalamnya?`
+        : `Hapus ronde "${roundName}"?`;
+      if (!confirm(msg)) return;
+
+      state.rounds = state.rounds.filter((r) => r !== roundName);
+      state.items = state.items.filter((i) => i.round !== roundName);
+      if (!state.rounds.length) state.rounds = ['BEFORE NEGO'];
+      if (state.activeRound === roundName) {
+        state.activeRound = state.rounds[state.rounds.length - 1];
+      }
+      if (lastAddedRound?.name === roundName) {
+        lastAddedRound = null;
+        clearTimeout(undoRoundTimer);
+      }
+      saveLocalState();
+      renderAll();
+      syncCancelRoundButton();
+      toast(`Ronde "${roundName}" dihapus.`, 'info');
     }
 
     function cancelLastAddedRound() {
@@ -637,12 +683,58 @@
       }
     }
 
+    function getRoundBaselineItems(roundName) {
+      const seen = new Map();
+      for (const row of state.items) {
+        if (row.round !== roundName) continue;
+        const name = String(row.item || '').trim();
+        if (!name) continue;
+        if (!seen.has(name)) {
+          seen.set(name, row.qty ?? 1);
+        }
+      }
+      return Array.from(seen.entries()).map(([item, qty]) => ({ item, qty }));
+    }
+
+    function handleBulkVendorChange(newVendor, { autoFillFromRound = false } = {}) {
+      const clean = String(newVendor || '').trim().toUpperCase();
+      const pasteInput = document.getElementById('pasteVendorInput');
+      const quickSel = document.getElementById('pasteVendorQuickSelect');
+      const shortEl = document.getElementById('pasteShortText');
+      const qtyEl = document.getElementById('pasteQty');
+      const priceEl = document.getElementById('pastePrice');
+      const roundEl = document.getElementById('pasteRoundSelect');
+
+      if (pasteInput && pasteInput.value.toUpperCase() !== clean) pasteInput.value = clean;
+      if (quickSel) {
+        quickSel.value = state.vendors.includes(clean) ? clean : '';
+      }
+
+      if (activeBulkVendor && activeBulkVendor !== clean) {
+        if (priceEl) priceEl.value = '';
+        if (autoFillFromRound && shortEl && qtyEl && !shortEl.value.trim() && !qtyEl.value.trim()) {
+          const base = getRoundBaselineItems(roundEl?.value || state.activeRound);
+          if (base.length) {
+            shortEl.value = base.map((x) => x.item).join('\n');
+            qtyEl.value = base.map((x) => x.qty).join('\n');
+          }
+        }
+      }
+      activeBulkVendor = clean;
+    }
+
     function renderSelects() {
+      const rounds = getActiveRounds();
+      if (!rounds.includes(state.activeRound)) state.activeRound = rounds[0];
+
       const roundSel = document.getElementById('activeRoundSelect');
-      roundSel.innerHTML = state.rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
+      roundSel.innerHTML = rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
 
       const pasteRoundSel = document.getElementById('pasteRoundSelect');
-      pasteRoundSel.innerHTML = state.rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
+      pasteRoundSel.innerHTML = rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
+
+      const maxSel = document.getElementById('maxRoundsSelect');
+      if (maxSel) maxSel.value = '';
 
       syncVendorControls();
     }
@@ -709,7 +801,7 @@
 
     function buildCostSavingReportData() {
       const vendors = getActiveVendorsForReport();
-      const rounds = state.rounds.length ? state.rounds : ['BEFORE NEGO'];
+      const rounds = getActiveRounds();
       const items = [...new Set(state.items.map((i) => String(i.item || '').trim()).filter(Boolean))];
       const customMarketRef = Number(document.getElementById('marketRefInput')?.value || 0);
 
@@ -728,7 +820,7 @@
       });
 
       const itemSummaries = items.map((itemName, idx) => {
-        const allForItem = state.items.filter((i) => String(i.item || '').trim() === itemName);
+        const allForItem = state.items.filter((i) => rounds.includes(i.round) && String(i.item || '').trim() === itemName);
         const prices = allForItem.map((i) => Number(i.price) || 0).filter((p) => p > 0);
         const marketRef = customMarketRef > 0 ? customMarketRef : (prices.length ? Math.max(...prices) : 0);
         const finalNego = prices.length ? Math.min(...prices) : 0;
@@ -858,9 +950,7 @@
           const isFirst = i === 0;
           const vCells = data.vendors.map((v) => {
             const val = row.vendorPrices[v];
-            if (val === null) {
-              return `<td class="text-right text-slate-400">-</td>`;
-            }
+            if (val === null) return `<td class="text-right text-slate-400">-</td>`;
             return `<td class="text-right font-medium">${formatNumId(val)}</td>`;
           }).join('');
           rowsHtml += `
@@ -944,10 +1034,33 @@
         });
       });
 
-      document.getElementById('roundList').innerHTML = state.rounds.map((r) => `
-        <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
-          <span>${escapeHtml(r)} ${r === state.activeRound ? '<span class="text-xs text-sky-600 font-semibold">(Aktif)</span>' : ''}</span>
-        </li>`).join('');
+      const roundUl = document.getElementById('roundList');
+      roundUl.innerHTML = state.rounds.map((r) => {
+        const isBaseline = r === 'BEFORE NEGO';
+        const isActive = r === state.activeRound;
+        return `
+          <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
+            <button data-select-round="${escapeHtml(r)}" type="button" class="text-left truncate font-medium hover:underline">
+              ${escapeHtml(r)} ${isActive ? '<span class="text-xs text-sky-600 font-semibold">(Aktif)</span>' : ''}
+            </button>
+            ${isBaseline
+              ? '<span class="text-[11px] text-slate-400 shrink-0">Baseline</span>'
+              : `<button data-del-round="${escapeHtml(r)}" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-medium hover:bg-rose-600/25 shrink-0">Hapus Ronde</button>`
+            }
+          </li>`;
+      }).join('');
+
+      roundUl.querySelectorAll('[data-select-round]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeRound = btn.dataset.selectRound;
+          saveLocalState();
+          renderAll();
+        });
+      });
+
+      roundUl.querySelectorAll('[data-del-round]').forEach((btn) => {
+        btn.addEventListener('click', () => deleteRound(btn.dataset.delRound));
+      });
     }
 
     function renderAll() {
@@ -1081,9 +1194,28 @@
     });
 
     document.getElementById('quickAddRoundBtn').addEventListener('click', () => {
-      addRoundWithUndo(`NEGO ${state.rounds.length}th ROUND`);
+      const nextIdx = state.rounds.length;
+      const suffix = nextIdx === 1 ? '1st ROUND' : nextIdx === 2 ? '2nd ROUND' : nextIdx === 3 ? '3rd ROUND' : `${nextIdx}th ROUND`;
+      addRoundWithUndo(`NEGO ${suffix}`);
     });
     document.getElementById('cancelLastRoundBtn').addEventListener('click', cancelLastAddedRound);
+
+    document.getElementById('maxRoundsSelect').addEventListener('change', (e) => {
+      const limit = Number(e.target.value);
+      if (!limit || state.rounds.length <= limit) return;
+      const removed = state.rounds.slice(limit);
+      const removedItemsCount = state.items.filter((i) => removed.includes(i.round)).length;
+      if (!confirm(`Batasi ronde sampai ${limit} ronde? Ronde berikut akan dihapus: ${removed.join(', ')} (${removedItemsCount} item).`)) {
+        e.target.value = '';
+        return;
+      }
+      state.rounds = state.rounds.slice(0, limit);
+      state.items = state.items.filter((i) => state.rounds.includes(i.round));
+      if (!state.rounds.includes(state.activeRound)) state.activeRound = state.rounds[state.rounds.length - 1];
+      saveLocalState();
+      renderAll();
+      toast(`Ronde dibatasi menjadi ${limit} ronde.`, 'info');
+    });
 
     document.getElementById('addItemRowBtn').addEventListener('click', () => {
       state.items.push({ round: state.activeRound, vendor: state.vendors[0] || '', item: '', qty: 1, price: 0 });
@@ -1142,36 +1274,63 @@
       toast('Logo perusahaan dihapus.', 'info');
     });
 
-    // Bulk Paste Modal (3 Kolom + Vendor Manual & Sinkron)
+    // Bulk Paste Modal (3 Kolom + Vendor Manual & Sinkron + Pertahankan Short Text & QTY)
     const bulkModal = document.getElementById('bulkPasteModal');
     const pasteVendorInput = document.getElementById('pasteVendorInput');
     const pasteVendorQuickSelect = document.getElementById('pasteVendorQuickSelect');
+    const pasteRoundSelect = document.getElementById('pasteRoundSelect');
 
     pasteVendorQuickSelect.addEventListener('change', () => {
       if (pasteVendorQuickSelect.value) {
-        pasteVendorInput.value = pasteVendorQuickSelect.value;
+        handleBulkVendorChange(pasteVendorQuickSelect.value, { autoFillFromRound: true });
       }
+    });
+
+    pasteVendorInput.addEventListener('change', () => {
+      handleBulkVendorChange(pasteVendorInput.value, { autoFillFromRound: true });
     });
 
     pasteVendorInput.addEventListener('input', () => {
       const upper = pasteVendorInput.value.toUpperCase();
-      if (state.vendors.includes(upper)) {
-        pasteVendorQuickSelect.value = upper;
-      } else {
-        pasteVendorQuickSelect.value = '';
+      pasteVendorQuickSelect.value = state.vendors.includes(upper) ? upper : '';
+    });
+
+    pasteRoundSelect.addEventListener('change', () => {
+      const shortEl = document.getElementById('pasteShortText');
+      const qtyEl = document.getElementById('pasteQty');
+      const priceEl = document.getElementById('pastePrice');
+      const base = getRoundBaselineItems(pasteRoundSelect.value);
+      if (base.length) {
+        shortEl.value = base.map((x) => x.item).join('\n');
+        qtyEl.value = base.map((x) => x.qty).join('\n');
       }
+      priceEl.value = '';
     });
 
     document.getElementById('openBulkPasteBtn').addEventListener('click', () => {
       renderSelects();
-      syncVendorControls(pasteVendorInput.value || state.vendors[0] || '');
+      const initialVendor = pasteVendorInput.value || state.vendors[0] || '';
+      activeBulkVendor = initialVendor.toUpperCase();
+      syncVendorControls(initialVendor);
+      if (pasteVendorInput && !pasteVendorInput.value) pasteVendorInput.value = activeBulkVendor;
+      const shortEl = document.getElementById('pasteShortText');
+      const qtyEl = document.getElementById('pasteQty');
+      if (!shortEl.value.trim() && !qtyEl.value.trim()) {
+        const base = getRoundBaselineItems(pasteRoundSelect.value || state.activeRound);
+        if (base.length) {
+          shortEl.value = base.map((x) => x.item).join('\n');
+          qtyEl.value = base.map((x) => x.qty).join('\n');
+        }
+      }
       bulkModal.classList.remove('hidden');
     });
+
     ['closeBulkPasteBtn', 'cancelBulkPasteBtn'].forEach((id) => {
       document.getElementById(id).addEventListener('click', () => bulkModal.classList.add('hidden'));
     });
+
     document.getElementById('importBulkPasteBtn').addEventListener('click', () => {
-      const round = document.getElementById('pasteRoundSelect').value;
+      const round = pasteRoundSelect.value;
       const vendor = ensureVendorRegistered(pasteVendorInput.value || pasteVendorQuickSelect.value) || 'VENDOR';
       const shortTextRaw = document.getElementById('pasteShortText').value;
       const qtyRaw = document.getElementById('pasteQty').value;
@@ -1196,11 +1355,10 @@
 
       state.items.push(...rows);
       state.activeRound = round;
+      activeBulkVendor = vendor;
       saveLocalState();
       renderAll();
       bulkModal.classList.add('hidden');
-      document.getElementById('pasteShortText').value = '';
-      document.getElementById('pasteQty').value = '';
       document.getElementById('pastePrice').value = '';
       toast(`${rows.length} item berhasil di-import ke ${round} (${vendor}).`, 'success');
     });
