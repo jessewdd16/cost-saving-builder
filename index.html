@@ -190,7 +190,7 @@
           </div>
           <div class="flex items-center gap-2 text-xs text-slate-500">
             <label for="marketRefInput" class="font-medium">Market Ref (opsional):</label>
-            <input id="marketRefInput" type="number" min="0" step="any" placeholder="Auto (max harga)" class="w-36 h-9 px-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700" />
+            <input id="marketRefInput" type="number" min="0" step="any" placeholder="Auto (average harga)" class="w-40 h-9 px-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700" />
           </div>
         </div>
         <div id="previewMatrixWrap" class="excel-preview overflow-x-auto"></div>
@@ -226,15 +226,15 @@
             <select id="maxRoundsSelect" class="h-8 px-2 rounded-xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs">
               <option value="">Semua</option>
               <option value="1">1 Ronde (Baseline)</option>
-              <option value="2">s/d Nego 1</option>
-              <option value="3">s/d Nego 2</option>
-              <option value="4">s/d Nego 3</option>
-              <option value="5">s/d Nego 4</option>
+              <option value="2">2 Ronde (s/d 1st)</option>
+              <option value="3">3 Ronde (s/d 2nd)</option>
+              <option value="4">4 Ronde (s/d 3rd)</option>
+              <option value="5">5 Ronde (s/d 4th)</option>
             </select>
           </div>
         </div>
         <div class="flex gap-2">
-          <input id="newRoundInput" type="text" placeholder="Contoh: NEGO 3rd ROUND" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <input id="newRoundInput" type="text" placeholder="Contoh: NEGO 2ND ROUND" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
           <button id="addRoundBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
             Tambah
           </button>
@@ -378,6 +378,7 @@
     const SB_CFG_KEY = 'csb_supabase_cfg_v1';
     const COMPANY_LOGO_KEY = 'csb_company_logo_v1';
     const ADMIN_FALLBACK_EMAIL = 'jessewidodo.whatsapp@gmail.com';
+    const DEFAULT_ROUNDS = ['BEFORE NEGO', 'NEGO 1ST ROUND'];
 
     const DEFAULT_SB_URL = 'https://gnyjdhbenowedzsupake.supabase.co';
     const DEFAULT_SB_ANON_KEY = '';
@@ -389,7 +390,7 @@
 
     const state = {
       projectId: 'default-project',
-      rounds: ['BEFORE NEGO', 'NEGO 1ST ROUND'],
+      rounds: [...DEFAULT_ROUNDS],
       activeRound: 'BEFORE NEGO',
       vendors: ['PT KARYA USAHA ANEKA TERJAYA', 'PT ASIAPARTS INDOTECH', 'PT MITRA GEMILANG SUKSES'],
       items: [],
@@ -464,9 +465,17 @@
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
         if (raw) {
-          if (Array.isArray(raw.rounds) && raw.rounds.length) state.rounds = raw.rounds;
-          if (raw.activeRound && state.rounds.includes(raw.activeRound)) state.activeRound = raw.activeRound;
-          else state.activeRound = state.rounds[0];
+          if (Array.isArray(raw.rounds) && raw.rounds.length) {
+            state.rounds = raw.rounds.map((r) => String(r).trim().toUpperCase()).filter(Boolean);
+          } else {
+            state.rounds = [...DEFAULT_ROUNDS];
+          }
+          if (!state.rounds.length) state.rounds = [...DEFAULT_ROUNDS];
+          if (raw.activeRound && state.rounds.includes(String(raw.activeRound).toUpperCase())) {
+            state.activeRound = String(raw.activeRound).toUpperCase();
+          } else {
+            state.activeRound = state.rounds[0];
+          }
           if (Array.isArray(raw.vendors) && raw.vendors.length) state.vendors = raw.vendors;
           if (Array.isArray(raw.items)) state.items = raw.items;
         }
@@ -567,7 +576,7 @@
     }
 
     function getActiveRounds() {
-      return state.rounds.length ? [...state.rounds] : ['BEFORE NEGO'];
+      return state.rounds.length ? [...state.rounds] : [...DEFAULT_ROUNDS];
     }
 
     function addRoundWithUndo(rawName) {
@@ -604,7 +613,7 @@
 
       state.rounds = state.rounds.filter((r) => r !== roundName);
       state.items = state.items.filter((i) => i.round !== roundName);
-      if (!state.rounds.length) state.rounds = ['BEFORE NEGO'];
+      if (!state.rounds.length) state.rounds = [...DEFAULT_ROUNDS];
       if (state.activeRound === roundName) {
         state.activeRound = state.rounds[state.rounds.length - 1];
       }
@@ -629,7 +638,7 @@
         if (it.round === name) it.round = prevActive;
       });
       state.rounds = state.rounds.filter((r) => r !== name);
-      if (!state.rounds.length) state.rounds = ['BEFORE NEGO'];
+      if (!state.rounds.length) state.rounds = [...DEFAULT_ROUNDS];
       state.activeRound = state.rounds.includes(prevActive) ? prevActive : state.rounds[0];
       lastAddedRound = null;
       clearTimeout(undoRoundTimer);
@@ -799,6 +808,27 @@
       return merged.length ? merged : ['VENDOR'];
     }
 
+    function computeAverageMarketRef(itemName, rounds, manualOverride) {
+      if (manualOverride > 0) return manualOverride;
+      const normalized = String(itemName || '').trim().toLowerCase();
+      const baselineRound = rounds.includes('BEFORE NEGO') ? 'BEFORE NEGO' : rounds[0];
+
+      const collect = (roundFilter) => state.items
+        .filter((i) => {
+          if (String(i.item || '').trim().toLowerCase() !== normalized) return false;
+          if (roundFilter && !roundFilter.includes(i.round)) return false;
+          return (Number(i.price) || 0) > 0;
+        })
+        .map((i) => Number(i.price) || 0);
+
+      let prices = collect([baselineRound]);
+      if (!prices.length) prices = collect(rounds);
+      if (!prices.length) return 0;
+
+      const sum = prices.reduce((acc, v) => acc + v, 0);
+      return Math.round(sum / prices.length);
+    }
+
     function buildCostSavingReportData() {
       const vendors = getActiveVendorsForReport();
       const rounds = getActiveRounds();
@@ -822,7 +852,7 @@
       const itemSummaries = items.map((itemName, idx) => {
         const allForItem = state.items.filter((i) => rounds.includes(i.round) && String(i.item || '').trim() === itemName);
         const prices = allForItem.map((i) => Number(i.price) || 0).filter((p) => p > 0);
-        const marketRef = customMarketRef > 0 ? customMarketRef : (prices.length ? Math.max(...prices) : 0);
+        const marketRef = computeAverageMarketRef(itemName, rounds, customMarketRef);
         const finalNego = prices.length ? Math.min(...prices) : 0;
         const savingsI = Math.max(0, marketRef - finalNego);
         const savingsPct = marketRef > 0 ? (savingsI / marketRef) * 100 : 0;
@@ -992,7 +1022,7 @@
             <span class="text-emerald-600 dark:text-emerald-400 shrink-0">${s.savingsPct.toFixed(2).replace('.', ',')}%</span>
           </div>
           <div class="divide-y divide-slate-200/70 dark:divide-zinc-800/70">
-            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Market Reference</span><span class="font-medium">${formatNumId(s.marketRef)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Market Reference (Avg)</span><span class="font-medium">${formatNumId(s.marketRef)}</span></div>
             <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Final Nego</span><span class="font-medium">${formatNumId(s.finalNego)}</span></div>
             <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Savings I</span><span class="font-semibold text-emerald-600">${formatNumId(s.savingsI)}</span></div>
             <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Awarded Vendor</span><span class="font-medium truncate max-w-[190px]">${escapeHtml(s.awardedVendor)}</span></div>
@@ -1195,7 +1225,7 @@
 
     document.getElementById('quickAddRoundBtn').addEventListener('click', () => {
       const nextIdx = state.rounds.length;
-      const suffix = nextIdx === 1 ? '1st ROUND' : nextIdx === 2 ? '2nd ROUND' : nextIdx === 3 ? '3rd ROUND' : `${nextIdx}th ROUND`;
+      const suffix = nextIdx === 1 ? '1ST ROUND' : nextIdx === 2 ? '2ND ROUND' : nextIdx === 3 ? '3RD ROUND' : `${nextIdx}TH ROUND`;
       addRoundWithUndo(`NEGO ${suffix}`);
     });
     document.getElementById('cancelLastRoundBtn').addEventListener('click', cancelLastAddedRound);
@@ -1396,10 +1426,13 @@
       toast('Anda telah keluar.', 'info');
     });
 
-    document.getElementById('checkStatusBtn').addEventListener('click', refreshSessionAndProfile);
+    document.getElementById('checkStatusBtn').addEventListener('click', async () => {
+      await refreshSessionAndProfile();
+      toast('Status akun diperbarui.', 'info');
+    });
+
     document.getElementById('refreshAdminBtn').addEventListener('click', loadAdminProfiles);
 
-    // Admin Supabase Config
     document.getElementById('connectSbBtn').addEventListener('click', () => {
       if (!isCurrentUserAdmin()) return toast('Hanya admin yang bisa mengubah konfigurasi Supabase.', 'error');
       const url = document.getElementById('sbUrlInput').value.trim();
@@ -1407,51 +1440,65 @@
       if (!url || !key) return toast('URL dan Anon Key wajib diisi.', 'error');
       localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
       initSupabase(url, key);
-      toast('Konfigurasi Supabase tersimpan.', 'success');
+      toast('Konfigurasi Supabase disimpan.', 'success');
     });
 
-    // Sync Cloud
     document.getElementById('syncCloudBtn').addEventListener('click', async () => {
-      if (!sbClient || !state.user) return toast('Silakan login terlebih dahulu.', 'error');
-      if (!isCurrentUserApproved()) return toast('Akun belum approved untuk Sync Cloud.', 'error');
+      if (!sbClient) return toast('Supabase belum terhubung (atur di tab Admin Approval).', 'error');
+      if (!state.user) return toast('Silakan login terlebih dahulu.', 'error');
+      if (!isCurrentUserApproved()) return toast('Akun Anda belum di-approve admin.', 'error');
+
       const payload = {
         project_id: state.projectId,
         rounds: state.rounds,
+        active_round: state.activeRound,
         vendors: state.vendors,
         items: state.items,
         updated_by: state.user.id,
         updated_at: new Date().toISOString()
       };
-      const { error } = await sbClient.from('cost_saving_projects').upsert(payload, { onConflict: 'project_id' });
-      toast(error ? error.message : 'Berhasil Sync Cloud.', error ? 'error' : 'success');
+
+      const { error } = await sbClient
+        .from('cost_saving_projects')
+        .upsert(payload, { onConflict: 'project_id' });
+
+      if (error) {
+        toast(`Gagal Sync Cloud: ${error.message}`, 'error');
+        return;
+      }
+      toast('Berhasil Sync Cloud ke Supabase.', 'success');
     });
 
-    // Export Excel (.xls)
     document.getElementById('exportExcelBtn').addEventListener('click', () => {
       const data = buildCostSavingReportData();
-      if (!data.items.length) return toast('Tidak ada item untuk di-export.', 'error');
+      if (!data.items.length) {
+        toast('Belum ada data item untuk di-export.', 'error');
+        return;
+      }
       const html = buildExcelHtmlTable(data);
-      const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+      const blob = new Blob(['\ufeff' + html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `cost-saving-view-${state.activeRound.toLowerCase().replace(/\s+/g, '-')}.xls`;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
       URL.revokeObjectURL(url);
       toast('File Excel (.xls) berhasil diunduh.', 'success');
     });
 
-    // Init
+    // Boot
     loadLocalState();
     renderAll();
 
     try {
       const savedCfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-      const url = savedCfg?.url || DEFAULT_SB_URL;
-      const key = savedCfg?.key || DEFAULT_SB_ANON_KEY;
-      document.getElementById('sbUrlInput').value = url;
-      document.getElementById('sbAnonKeyInput').value = key;
-      if (url && key) initSupabase(url, key);
+      const sbUrl = savedCfg?.url || DEFAULT_SB_URL;
+      const sbKey = savedCfg?.key || DEFAULT_SB_ANON_KEY;
+      document.getElementById('sbUrlInput').value = sbUrl;
+      document.getElementById('sbAnonKeyInput').value = sbKey;
+      if (sbUrl && sbKey) initSupabase(sbUrl, sbKey);
     } catch (_) {}
   </script>
 </body>
