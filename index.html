@@ -771,17 +771,25 @@
         });
       });
 
+      // Explicit blank spacer rows so Excel keeps vertical distance between NEGO table and Market Reference blocks
+      const totalCols = 4 + vendors.length * 2 + 1;
+      const gapRows = `
+        <tr style="height:20px;"><td colspan="${totalCols}" style="border:none;mso-height-source:userset;height:20pt;"></td></tr>
+        <tr style="height:20px;"><td colspan="${totalCols}" style="border:none;mso-height-source:userset;height:20pt;"></td></tr>
+      `;
+
       const summaryHtml = itemSummaries.map((s) => `
         <table style="border-collapse:collapse;margin-top:14px;width:360px;">
           <tr><td style="border:1px solid #94a3b8;padding:4px 8px;width:24px;">${s.no}</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Market Reference</td><td style="border:1px solid #94a3b8;padding:4px 8px;width:34px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.marketRef)}</td></tr>
           <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Final Nego</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.finalNego)}</td></tr>
           <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Savings I</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.savingsI)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2" style="text-align:right;">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;" colspan="2">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
           <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Awarded Vendor</td><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2">${escapeHtml(s.awardedVendor)}</td></tr>
           <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Savings II</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:center;">-</td></tr>
           <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Total Cost Savings</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.totalCostSavings)}</td></tr>
-          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2" style="text-align:right;">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;" colspan="2">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
         </table>
+        <table style="border-collapse:collapse;width:360px;"><tr style="height:14px;"><td colspan="4" style="border:none;height:14pt;"></td></tr></table>
       `).join('');
 
       return `
@@ -804,7 +812,10 @@
                 ${vendorSubHeaders}
               </tr>
             </thead>
-            <tbody>${bodyHtml}</tbody>
+            <tbody>
+              ${bodyHtml}
+              ${gapRows}
+            </tbody>
           </table>
           ${summaryHtml}
         </body>
