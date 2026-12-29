@@ -1,11 +1,10 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id" class="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cost Saving Builder — SAP & Excel Export</title>
+  <title>Cost Saving Builder — SAP ME2N Nego & Excel Template Export</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
@@ -13,539 +12,862 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
-          },
-        },
-      },
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
     };
   </script>
   <style>
-    :root { --glass-bg: rgba(255,255,255,0.82); --glass-border: rgba(15,23,42,0.08); }
-    html.dark { --glass-bg: rgba(24,24,27,0.8); --glass-border: rgba(255,255,255,0.1); }
-    body { background: radial-gradient(circle at 12% 8%, rgba(0,113,227,0.09), transparent 42%), #f5f5f7; }
-    html.dark body { background: radial-gradient(circle at 14% 10%, rgba(10,132,255,0.16), transparent 44%), #09090b; }
-    .glass { background: var(--glass-bg); backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--glass-border); }
-    .apple-btn { transition: transform 160ms ease, background-color 180ms ease; }
-    .apple-btn:active { transform: scale(0.97); }
-    .grid-cell:focus { outline: none; box-shadow: inset 0 0 0 2px #0071E3; }
-    html.dark .grid-cell:focus { box-shadow: inset 0 0 0 2px #0A84FF; }
-    .excel-preview table { border-collapse: collapse; }
-    .excel-preview th, .excel-preview td { border: 1px solid #cbd5e1; }
-    html.dark .excel-preview th, html.dark .excel-preview td { border-color: #3f3f46; }
+    .glass {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .apple-btn {
+      transition: transform 120ms ease, background-color 150ms ease, opacity 150ms ease;
+    }
+    .apple-btn:active {
+      transform: scale(0.97);
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col text-slate-900 dark:text-zinc-100 antialiased">
-  <div id="toastRoot" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased">
+  <!-- Toast Root -->
+  <div id="toastRoot" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
 
-  <header class="sticky top-0 z-40 glass border-b border-slate-200/70 dark:border-zinc-800/80">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 glass bg-white/80 dark:bg-zinc-900/80 border-b border-slate-200/80 dark:border-zinc-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-700 text-white flex items-center justify-center font-semibold shrink-0">CS</div>
+        <div class="w-9 h-9 rounded-2xl bg-sky-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
+          CS
+        </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-semibold truncate">Cost Saving Builder</h1>
-            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200/80 dark:bg-zinc-800">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Local Mode
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="font-semibold text-sm sm:text-base truncate">Cost Saving Builder</h1>
+            <span id="cloudStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200 text-slate-700 dark:bg-zinc-800 dark:text-zinc-300">
+              Local Mode
+            </span>
+            <span id="accessBadge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+              PENDING
             </span>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">SAP ME2N Paste &amp; Excel Template Export</p>
+          <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">SAP ME2N Nego &amp; Excel Template Export</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="themeToggle" type="button" class="apple-btn h-9 px-3 rounded-full glass text-xs font-medium"><span id="themeIcon">🌙</span> <span id="themeLabel" class="hidden sm:inline">Night</span></button>
-        <button id="openSupabaseBtn" type="button" class="apple-btn h-9 px-3.5 rounded-full glass text-xs font-medium">Supabase</button>
-        <div id="authHeaderControls" class="hidden items-center gap-2">
-          <span id="userRolePill" class="hidden md:inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300"></span>
-          <button id="logoutBtn" type="button" class="apple-btn h-9 px-3.5 rounded-full bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium">Keluar</button>
-        </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="themeToggleBtn" type="button" class="apple-btn h-9 px-3 rounded-xl bg-slate-200/80 dark:bg-zinc-800 text-xs font-medium">
+          Theme
+        </button>
+        <button id="openAuthBtn" type="button" class="apple-btn h-9 px-3.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
+          Akun / Cloud
+        </button>
+        <button id="logoutBtn" type="button" class="hidden apple-btn h-9 px-3 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-medium">
+          Keluar
+        </button>
       </div>
     </div>
   </header>
 
-  <main id="authView" class="flex-1 flex items-center justify-center px-4 py-12">
-    <div class="w-full max-w-md glass rounded-3xl p-7 sm:p-8 shadow-xl">
-      <div class="text-center mb-6">
-        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-700 text-white flex items-center justify-center text-lg font-semibold">CS</div>
-        <h2 class="text-2xl font-semibold">Masuk ke Workspace</h2>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">Login akun terdaftar atau Sign Up untuk request akses.</p>
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <!-- Pending / Revoked Notice -->
+    <div id="accessBanner" class="hidden glass rounded-2xl p-4 border border-amber-500/30 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs sm:text-sm">
+        <strong id="accessBannerTitle">Status Akun: Pending</strong>
+        <span id="accessBannerDesc" class="text-slate-600 dark:text-zinc-300 ml-1">Menunggu persetujuan admin untuk Sync Cloud.</span>
       </div>
-      <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-200/75 dark:bg-zinc-800/90 mb-6">
-        <button id="tabLogin" type="button" class="apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm">Login</button>
-        <button id="tabSignup" type="button" class="apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Sign Up</button>
-      </div>
-      <form id="authForm" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Email</label>
-          <input id="authEmail" type="email" required autocomplete="email" class="w-full h-11 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium mb-1.5">Password</label>
-          <input id="authPassword" type="password" required autocomplete="current-password" class="w-full h-11 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
-        </div>
-        <p id="authFeedback" class="hidden text-xs rounded-2xl px-3.5 py-2.5"></p>
-        <button id="authSubmitBtn" type="submit" class="apple-btn w-full h-11 rounded-2xl bg-[#0071E3] text-white text-sm font-medium">Masuk</button>
-      </form>
-      <div class="mt-6 pt-5 border-t border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500">
-        <span>Approval diatur Admin.</span>
-        <button id="demoEnterBtn" type="button" class="text-sky-600 font-medium hover:underline">Mode Lokal Offline</button>
-      </div>
-    </div>
-  </main>
-
-  <main id="appView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <div id="pendingBanner" class="hidden glass rounded-2xl p-4 border-l-4 border-l-amber-500 flex items-center justify-between gap-3">
-      <div>
-        <p class="text-sm font-semibold text-amber-700 dark:text-amber-400">Akun Menunggu Approval Admin</p>
-        <p class="text-xs text-slate-600 dark:text-zinc-300">Sync cloud aktif setelah status disetujui.</p>
-      </div>
-      <button id="refreshApprovalBtn" type="button" class="apple-btn h-9 px-4 rounded-full bg-amber-500 text-white text-xs font-medium">Cek Status</button>
+      <button id="checkStatusBtn" type="button" class="apple-btn h-9 px-3.5 rounded-xl bg-amber-600 text-white text-xs font-medium">
+        Cek Status
+      </button>
     </div>
 
-    <section class="glass rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl bg-slate-200/70 dark:bg-zinc-800/80">
-        <button data-nav="input" class="nav-tab apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm">Input SAP Grid</button>
-        <button data-nav="preview" class="nav-tab apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Preview Excel</button>
-        <button data-nav="vendors" class="nav-tab apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Vendors &amp; Rounds</button>
-        <button id="adminNavBtn" data-nav="admin" class="nav-tab hidden apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Admin Approval</button>
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap items-center gap-2 bg-white/70 dark:bg-zinc-900/70 p-1.5 rounded-2xl border border-slate-200/80 dark:border-zinc-800 w-fit">
+      <button data-tab="input" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-white dark:bg-white dark:text-zinc-900">
+        Input SAP Grid
+      </button>
+      <button data-tab="preview" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-800">
+        Preview Excel
+      </button>
+      <button data-tab="vendors" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-800">
+        Vendors &amp; Rounds
+      </button>
+      <button id="adminTabBtn" data-tab="admin" class="hidden tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-800">
+        Admin Approval
+      </button>
+    </nav>
+
+    <!-- Action Bar -->
+    <section class="glass rounded-3xl p-4 sm:p-5 bg-white/80 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="openBulkPasteBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-200/80 dark:bg-zinc-800 text-xs sm:text-sm font-medium">
+          Bulk Paste SAP
+        </button>
+        <button id="syncCloudBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-medium">
+          Sync Cloud
+        </button>
+        <button id="exportCsvBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-sky-600 text-white text-xs sm:text-sm font-medium">
+          Export CSV
+        </button>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="openBulkPasteBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs sm:text-sm font-medium">Bulk Paste SAP</button>
-        <button id="syncSupabaseBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs sm:text-sm font-medium">Sync Cloud</button>
-        <button id="exportExcelBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs sm:text-sm font-medium">Export .xlsx</button>
+      <div class="text-xs text-slate-500 dark:text-zinc-400">
+        Total Item: <strong id="totalItemsCount">0</strong> · Total Nilai Ronde Aktif: <strong id="activeRoundTotal">Rp 0</strong>
       </div>
     </section>
 
+    <!-- TAB 1: INPUT SAP GRID -->
     <section id="tab-input" class="tab-panel space-y-4">
-      <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
+      <div class="glass rounded-3xl p-4 sm:p-5 bg-white/80 dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
           <label class="text-xs font-medium text-slate-500">Ronde Aktif:</label>
-          <select id="activeRoundSelect" class="h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm font-medium"></select>
-          <button id="quickAddRoundBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl bg-slate-200/80 dark:bg-zinc-800 text-xs font-medium">+ Ronde Baru</button>
+          <select id="activeRoundSelect" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm font-medium"></select>
+          <button id="quickAddRoundBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
+            + Ronde Baru
+          </button>
+          <button id="cancelLastRoundBtn" type="button" class="hidden apple-btn h-10 px-3.5 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-medium">
+            Batal Ronde Baru
+          </button>
         </div>
+
         <div class="flex flex-wrap items-center gap-2">
-          <button id="addRowBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium">+ Tambah Item</button>
-          <button id="clearRoundBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl text-rose-600 bg-rose-500/10 text-xs font-medium">Hapus Baris Ronde</button>
+          <button id="addItemRowBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-sky-600 text-white text-xs font-medium">
+            + Tambah Baris
+          </button>
+          <button id="clearActiveRoundItemsBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-medium">
+            Hapus Item Ronde Ini
+          </button>
         </div>
       </div>
-      <div class="glass rounded-3xl overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-xs text-slate-500">
-          <span>Paste langsung kolom dari SAP ME2N (Ctrl+V).</span>
-          <span id="itemCountLabel" class="font-medium text-slate-700 dark:text-zinc-200">0 item</span>
-        </div>
+
+      <div class="glass rounded-3xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead id="sapGridHead" class="bg-slate-100/80 dark:bg-zinc-900/80 border-b border-slate-200/70 dark:border-zinc-800"></thead>
-            <tbody id="sapGridBody" class="divide-y divide-slate-200/60 dark:divide-zinc-800/70"></tbody>
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900">
+                <th class="py-3 px-3 w-12">#</th>
+                <th class="py-3 px-3 min-w-[240px]">ITEM (SHORT TEXT)</th>
+                <th class="py-3 px-3 min-w-[190px]">VENDOR</th>
+                <th class="py-3 px-3 w-28">QTY</th>
+                <th class="py-3 px-3 w-40">HARGA SATUAN</th>
+                <th class="py-3 px-3 w-40 text-right">SUBTOTAL</th>
+                <th class="py-3 px-3 w-16 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="sapGridBody" class="divide-y divide-slate-200/70 dark:divide-zinc-800/70"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section id="tab-preview" class="tab-panel hidden glass rounded-3xl p-5 sm:p-6 excel-preview overflow-x-auto">
-      <div id="excelPreviewContainer" class="min-w-[820px]"></div>
-    </section>
-
-    <section id="tab-vendors" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <div class="glass rounded-3xl p-6 space-y-4">
-        <h3 class="text-base font-semibold">Daftar Vendor</h3>
-        <div class="flex gap-2">
-          <input id="newVendorInput" type="text" placeholder="Nama PT / Vendor..." class="flex-1 h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
-          <button id="addVendorBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-[#0071E3] text-white text-xs sm:text-sm font-medium">Tambah</button>
+    <!-- TAB 2: PREVIEW EXCEL -->
+    <section id="tab-preview" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-3xl p-4 sm:p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold text-sm sm:text-base">Comparison Matrix (Item × Vendor × Ronde)</h2>
+          <span class="text-xs text-slate-500">Otomatis tersinkron dengan grid</span>
         </div>
-        <ul id="vendorList" class="space-y-2"></ul>
-      </div>
-      <div class="glass rounded-3xl p-6 space-y-4">
-        <h3 class="text-base font-semibold">Ronde Negosiasi (Unlimited)</h3>
-        <div class="flex gap-2">
-          <input id="newRoundInput" type="text" placeholder="Contoh: NEGO 2nd ROUND" class="flex-1 h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
-          <button id="addRoundBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs sm:text-sm font-medium">Tambah Ronde</button>
+        <div class="overflow-x-auto">
+          <table id="previewMatrixTable" class="w-full text-left border-collapse text-xs"></table>
         </div>
-        <ul id="roundList" class="space-y-2"></ul>
       </div>
     </section>
 
-    <section id="tab-admin" class="tab-panel hidden glass rounded-3xl p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold">Admin Access Approval</h3>
-        <button id="refreshProfilesBtn" type="button" class="apple-btn h-9 px-4 rounded-full glass text-xs font-medium">Refresh</button>
+    <!-- TAB 3: VENDORS & ROUNDS -->
+    <section id="tab-vendors" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+        <h2 class="font-semibold text-sm sm:text-base">Daftar Vendor</h2>
+        <div class="flex gap-2">
+          <input id="newVendorInput" type="text" placeholder="Contoh: PT SUMBER MAKMUR" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <button id="addVendorBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
+            Tambah
+          </button>
+        </div>
+        <ul id="vendorList" class="space-y-2 text-xs sm:text-sm"></ul>
       </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs sm:text-sm border-collapse">
-          <thead>
-            <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500">
-              <th class="py-2.5 px-3">Email</th>
-              <th class="py-2.5 px-3">Role</th>
-              <th class="py-2.5 px-3">Status</th>
-              <th class="py-2.5 px-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="adminProfilesBody" class="divide-y divide-slate-200/60 dark:divide-zinc-800/70"></tbody>
-        </table>
+
+      <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+        <h2 class="font-semibold text-sm sm:text-base">Daftar Ronde Negosiasi</h2>
+        <div class="flex gap-2">
+          <input id="newRoundInput" type="text" placeholder="Contoh: NEGO FINAL" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <button id="addRoundBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
+            Tambah
+          </button>
+        </div>
+        <ul id="roundList" class="space-y-2 text-xs sm:text-sm"></ul>
+      </div>
+    </section>
+
+    <!-- TAB 4: ADMIN APPROVAL -->
+    <section id="tab-admin" class="tab-panel hidden space-y-4">
+      <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-semibold text-sm sm:text-base">Admin Approval &amp; Access Control</h2>
+            <p class="text-xs text-slate-500">Kelola status approval, role, cabut akses, atau hapus profil user.</p>
+          </div>
+          <button id="refreshAdminBtn" type="button" class="apple-btn h-9 px-3.5 rounded-xl bg-slate-200 dark:bg-zinc-800 text-xs font-medium">
+            Refresh
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500">
+                <th class="py-2.5 px-3">Email</th>
+                <th class="py-2.5 px-3">Role</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Kontrol</th>
+              </tr>
+            </thead>
+            <tbody id="adminProfilesBody" class="divide-y divide-slate-200/70 dark:divide-zinc-800/70"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
 
-  <div id="bulkPasteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
-    <div class="w-full max-w-2xl glass rounded-3xl p-6 space-y-4 shadow-2xl">
+  <!-- Modal: Bulk Paste SAP ME2N (3 Kolom Terpisah) -->
+  <div id="bulkPasteModal" class="hidden fixed inset-0 z-50 bg-black/50 glass flex items-center justify-center p-4">
+    <div class="w-full max-w-4xl rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold">Bulk Paste SAP ME2N</h3>
-        <button id="closeBulkPasteBtn" type="button" class="text-slate-400 text-lg">✕</button>
+        <div>
+          <h3 class="font-semibold text-base sm:text-lg">Bulk Paste SAP ME2N</h3>
+          <p class="text-xs text-slate-500">Tempel per kolom agar urutan baris tetap presisi (Short Text, lalu QTY, lalu Harga).</p>
+        </div>
+        <button id="closeBulkPasteBtn" type="button" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-lg">✕</button>
       </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <select id="bulkRoundSelect" class="h-10 px-3 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm"></select>
-        <select id="bulkVendorSelect" class="h-10 px-3 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm"></select>
+        <select id="pasteRoundSelect" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm"></select>
+        <select id="pasteVendorSelect" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm"></select>
       </div>
-      <textarea id="bulkPasteTextarea" rows="7" placeholder="Item [TAB] QTY [TAB] Harga" class="w-full p-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 font-mono text-xs"></textarea>
-      <div class="flex justify-end gap-2">
-        <button id="cancelBulkPasteBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs font-medium">Batal</button>
-        <button id="applyBulkPasteBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs font-medium">Import</button>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-500">1. Short Text</label>
+          <textarea id="pasteShortText" rows="8" placeholder="Elbow SS304 40 Uk 2&quot;&#10;Double Napple SS304 Uk 2&quot;&#10;Hollow Besi 40x40x3mm x6.000mm" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-500">2. QTY</label>
+          <textarea id="pasteQty" rows="8" placeholder="10&#10;5&#10;12" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-500">3. Harga</label>
+          <textarea id="pastePrice" rows="8" placeholder="85000&#10;42000&#10;195000" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelBulkPasteBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-200 dark:bg-zinc-800 text-xs sm:text-sm font-medium">Batal</button>
+        <button id="importBulkPasteBtn" type="button" class="apple-btn h-10 px-5 rounded-2xl bg-sky-600 text-white text-xs sm:text-sm font-medium">Import</button>
       </div>
     </div>
   </div>
 
-  <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
-    <div class="w-full max-w-lg glass rounded-3xl p-6 space-y-4 shadow-2xl">
+  <!-- Modal: Auth & Supabase Config -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 glass flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold">Pengaturan Supabase</h3>
-        <button id="closeSupabaseBtn" type="button" class="text-slate-400 text-lg">✕</button>
+        <h3 class="font-semibold text-base sm:text-lg">Supabase Cloud &amp; Login</h3>
+        <button id="closeAuthBtn" type="button" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-lg">✕</button>
       </div>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium mb-1">Project URL (tanpa /rest/v1)</label>
-          <input id="sbUrlInput" type="url" placeholder="https://xxxx.supabase.co" class="w-full h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium mb-1">Anon / Publishable Key</label>
-          <input id="sbKeyInput" type="password" placeholder="sb_publishable_... atau eyJ..." class="w-full h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm" />
-        </div>
+
+      <div class="space-y-2.5">
+        <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs" />
+        <input id="sbAnonKeyInput" type="password" placeholder="Supabase Anon Key" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs" />
+        <button id="connectSbBtn" type="button" class="apple-btn w-full h-10 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
+          Simpan &amp; Cek Koneksi
+        </button>
       </div>
-      <div class="flex justify-between items-center pt-2">
-        <button id="clearSupabaseBtn" type="button" class="text-xs text-rose-600 hover:underline">Reset Koneksi</button>
-        <div class="flex gap-2">
-          <button id="cancelSupabaseBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs font-medium">Tutup</button>
-          <button id="saveSupabaseBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs font-medium">Simpan &amp; Hubungkan</button>
+
+      <hr class="border-slate-200 dark:border-zinc-800" />
+
+      <div class="space-y-2.5">
+        <input id="authEmailInput" type="email" placeholder="Email" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+        <input id="authPasswordInput" type="password" placeholder="Password" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <button id="signInBtn" type="button" class="apple-btn h-10 rounded-2xl bg-sky-600 text-white text-xs sm:text-sm font-medium">Login</button>
+          <button id="signUpBtn" type="button" class="apple-btn h-10 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-medium">Daftar</button>
         </div>
       </div>
     </div>
   </div>
-
-  <footer class="mt-auto py-5 border-t border-slate-200/70 dark:border-zinc-800/80 glass">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
-      <span class="font-medium text-slate-700 dark:text-zinc-200">System Made by Jesse Widodo</span>
-      <span>Cost Saving Builder · GitHub Pages &amp; Supabase Ready</span>
-    </div>
-  </footer>
 
   <script>
-    const STORAGE_KEYS = {
-      THEME: 'csb_theme_v1',
-      SB_CFG: 'csb_supabase_cfg_v1',
-      STATE: 'csb_state_v1',
-      LOCAL_SESSION: 'csb_local_session_v1',
-    };
-    const DEFAULT_VENDORS = ['PT KARYA USAHA ANEKA TERJAYA', 'PT ASIAPARTS INDOTECH'];
-    const DEFAULT_ROUNDS = ['BEFORE NEGO', 'NEGO 1st ROUND'];
-    const DEFAULT_ITEMS = [
-      { id: crypto.randomUUID(), round: 'BEFORE NEGO', item: 'Cutting Wheels 4" @Lippro', qty: 3, prices: { 'PT ASIAPARTS INDOTECH': 57000 }, remarks: '' },
-    ];
-    let state = { vendors: [...DEFAULT_VENDORS], rounds: [...DEFAULT_ROUNDS], activeRound: DEFAULT_ROUNDS[0], items: [...DEFAULT_ITEMS], authMode: 'login', user: null, profile: null, isLocalDemo: false };
-    let sbClient = null;
+    const STORAGE_KEY = 'csb_state_v1';
+    const SB_CFG_KEY = 'csb_supabase_cfg_v1';
+    const ADMIN_FALLBACK_EMAIL = 'jessewidodo.whatsapp@gmail.com';
 
-    const sanitizeSupabaseUrl = (raw) => {
-      let s = String(raw || '').trim();
-      const dash = s.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
-      if (dash) s = `https://${dash[1]}.supabase.co`;
-      else if (s && !/^https?:\/\//i.test(s)) s = `https://${s}`;
-      try { const u = new URL(s); return `${u.protocol}//${u.host}`; } catch { return ''; }
+    let sbClient = null;
+    let lastAddedRound = null;
+    let undoRoundTimer = null;
+
+    const state = {
+      projectId: 'default-project',
+      rounds: ['BEFORE NEGO', '1ST ROUND'],
+      activeRound: 'BEFORE NEGO',
+      vendors: ['PT KARYA USAHA ANEKA TERJAYA'],
+      items: [],
+      user: null,
+      profile: null
     };
-    const withTimeout = (p, ms = 5000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), ms))]);
-    const toast = (msg, type = 'info') => {
+
+    function toast(msg, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
       const el = document.createElement('div');
-      const c = { info: 'bg-slate-900 text-white', success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white' };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-lg ${c[type] || c.info}`;
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-lg ${colors[type] || colors.info}`;
       el.textContent = msg;
       document.getElementById('toastRoot').appendChild(el);
-      setTimeout(() => el.remove(), 3200);
-    };
-    const parseNumberID = (v) => {
-      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-      const n = parseFloat(String(v ?? '').replace(/rp/gi,'').replace(/\s+/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
-      return Number.isFinite(n) ? n : 0;
-    };
-    const formatIDR = (n) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
-    const saveLocalState = () => localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify({ vendors: state.vendors, rounds: state.rounds, activeRound: state.activeRound, items: state.items }));
-    const loadLocalState = () => {
-      try {
-        const r = JSON.parse(localStorage.getItem(STORAGE_KEYS.STATE));
-        if (r?.vendors && r?.rounds && r?.items) Object.assign(state, r, { activeRound: r.rounds.includes(r.activeRound) ? r.activeRound : r.rounds[0] });
-      } catch {}
-    };
-    const applyTheme = (dark) => {
-      document.documentElement.classList.toggle('dark', dark);
-      localStorage.setItem(STORAGE_KEYS.THEME, dark ? 'dark' : 'light');
-      document.getElementById('themeIcon').textContent = dark ? '☀️' : '🌙';
-      document.getElementById('themeLabel').textContent = dark ? 'Light' : 'Night';
-    };
-
-    function initSupabase() {
-      const badge = document.getElementById('syncBadge');
-      sbClient = null;
-      try {
-        const cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.SB_CFG) || 'null');
-        const url = sanitizeSupabaseUrl(cfg?.url);
-        const key = String(cfg?.key || '').trim();
-        if (url && key && window.supabase?.createClient) {
-          sbClient = window.supabase.createClient(url, key);
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Supabase Ready';
-          return;
-        }
-      } catch (e) { console.error(e); }
-      badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Local Mode';
+      setTimeout(() => el.remove(), 3500);
     }
 
-    async function fetchProfile(user) {
-      if (!sbClient || !user) return null;
-      const { data, error } = await withTimeout(sbClient.from('profiles').select('id, email, role, status').eq('id', user.id).maybeSingle(), 5000);
-      if (error) { console.error(error); toast(`Profil: ${error.message}`, 'error'); }
-      return data || { id: user.id, email: user.email, role: 'user', status: 'pending' };
+    function formatRp(n) {
+      return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
     }
 
-    async function loadCloud() {
-      if (!sbClient || !state.user) return;
-      const { data, error } = await sbClient.from('cost_saving_projects').select('vendors, rounds, items').eq('id', 'default-workspace').maybeSingle();
-      if (error) return toast(`Cloud: ${error.message}`, 'error');
-      if (!data?.items || !confirm('Timpa data lokal dengan data cloud?')) return;
-      Object.assign(state, { vendors: data.vendors || state.vendors, rounds: data.rounds || state.rounds, items: data.items, activeRound: (data.rounds && data.rounds[0]) || state.activeRound });
+    function parseNumberId(raw) {
+      const cleaned = String(raw ?? '').replace(/[^\d.,-]/g, '').trim();
+      if (!cleaned) return 0;
+      if (cleaned.includes(',') && cleaned.includes('.')) {
+        const normalized = cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')
+          ? cleaned.replace(/\./g, '').replace(',', '.')
+          : cleaned.replace(/,/g, '');
+        return Number(normalized) || 0;
+      }
+      if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) return Number(cleaned.replace(/\./g, '')) || 0;
+      if (/^\d{1,3}(,\d{3})+$/.test(cleaned)) return Number(cleaned.replace(/,/g, '')) || 0;
+      return Number(cleaned.replace(',', '.')) || 0;
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        projectId: state.projectId,
+        rounds: state.rounds,
+        activeRound: state.activeRound,
+        vendors: state.vendors,
+        items: state.items
+      }));
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!raw) return;
+        if (Array.isArray(raw.rounds) && raw.rounds.length) state.rounds = raw.rounds;
+        if (raw.activeRound && state.rounds.includes(raw.activeRound)) state.activeRound = raw.activeRound;
+        else state.activeRound = state.rounds[0];
+        if (Array.isArray(raw.vendors) && raw.vendors.length) state.vendors = raw.vendors;
+        if (Array.isArray(raw.items)) state.items = raw.items;
+      } catch (_) {}
+    }
+
+    function isCurrentUserAdmin() {
+      const email = (state.user?.email || '').toLowerCase();
+      return (
+        state.profile?.role === 'admin' ||
+        state.user?.app_metadata?.role === 'admin' ||
+        email === ADMIN_FALLBACK_EMAIL.toLowerCase()
+      );
+    }
+
+    function isCurrentUserApproved() {
+      return isCurrentUserAdmin() || state.profile?.status === 'approved';
+    }
+
+    function syncAccessUI() {
+      const adminBtn = document.getElementById('adminTabBtn');
+      const badge = document.getElementById('accessBadge');
+      const banner = document.getElementById('accessBanner');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      if (!state.user) {
+        adminBtn.classList.add('hidden');
+        badge.classList.add('hidden');
+        banner.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        return;
+      }
+
+      logoutBtn.classList.remove('hidden');
+      const admin = isCurrentUserAdmin();
+      const approved = isCurrentUserApproved();
+
+      adminBtn.classList.toggle('hidden', !admin);
+      badge.classList.remove('hidden');
+
+      if (admin) {
+        badge.textContent = 'ADMIN · APPROVED';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        banner.classList.add('hidden');
+      } else if (approved) {
+        badge.textContent = 'APPROVED';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        banner.classList.add('hidden');
+      } else {
+        const st = state.profile?.status || 'pending';
+        badge.textContent = st.toUpperCase();
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300';
+        banner.classList.remove('hidden');
+        document.getElementById('accessBannerTitle').textContent = `Status Akun: ${st.toUpperCase()}`;
+        document.getElementById('accessBannerDesc').textContent = st === 'revoked'
+          ? 'Akses cloud Anda telah dicabut oleh admin.'
+          : 'Menunggu persetujuan admin untuk Sync Cloud.';
+      }
+    }
+
+    function addRoundWithUndo(rawName) {
+      const clean = String(rawName || '').trim().toUpperCase();
+      if (!clean) return;
+      if (state.rounds.includes(clean)) {
+        state.activeRound = clean;
+        saveLocalState();
+        renderAll();
+        toast(`Ronde "${clean}" sudah ada.`, 'info');
+        return;
+      }
+      const prevActive = state.activeRound;
+      state.rounds.push(clean);
+      state.activeRound = clean;
+      lastAddedRound = { name: clean, prevActive };
       saveLocalState();
       renderAll();
+      syncCancelRoundButton();
+      showUndoRoundToast(clean);
     }
 
-    function updateAuthUI() {
-      const ok = Boolean(state.user || state.isLocalDemo);
-      document.getElementById('authView').classList.toggle('hidden', ok);
-      document.getElementById('appView').classList.toggle('hidden', !ok);
-      document.getElementById('authHeaderControls').classList.toggle('hidden', !ok);
-      document.getElementById('authHeaderControls').classList.toggle('flex', ok);
-      const isAdmin = state.profile?.role === 'admin';
-      const isPending = Boolean(state.user && !state.isLocalDemo && state.profile?.status !== 'approved' && !isAdmin);
-      document.getElementById('pendingBanner').classList.toggle('hidden', !isPending);
-      document.getElementById('adminNavBtn').classList.toggle('hidden', !isAdmin);
-      document.getElementById('userRolePill').textContent = state.isLocalDemo ? 'LOCAL' : `${(state.profile?.role || 'user').toUpperCase()} · ${(state.profile?.status || 'pending').toUpperCase()}`;
-    }
-
-    async function checkSession() {
-      if (sbClient) {
-        try {
-          const { data: { session } } = await withTimeout(sbClient.auth.getSession(), 5000);
-          if (session?.user) {
-            state.user = session.user; state.isLocalDemo = false;
-            state.profile = await fetchProfile(session.user);
-            updateAuthUI(); renderAll(); return;
-          }
-        } catch (e) { console.warn(e); }
+    function cancelLastAddedRound() {
+      if (!lastAddedRound) return;
+      const { name, prevActive } = lastAddedRound;
+      const hasItems = state.items.some((it) => it.round === name);
+      if (hasItems && !confirm(`Ronde "${name}" sudah punya item. Tetap batalkan dan pindahkan item ke "${prevActive}"?`)) {
+        return;
       }
-      if (localStorage.getItem(STORAGE_KEYS.LOCAL_SESSION) === '1') {
-        state.isLocalDemo = true; state.profile = { role: 'user', status: 'local' };
-        updateAuthUI(); renderAll();
-      } else updateAuthUI();
-    }
-
-    function setAuthMode(mode) {
-      state.authMode = mode;
-      document.getElementById('tabLogin').className = mode === 'login' ? 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm' : 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600';
-      document.getElementById('tabSignup').className = mode === 'signup' ? 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm' : 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600';
-      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Masuk' : 'Daftar & Request Akses';
-      document.getElementById('authFeedback').classList.add('hidden');
-    }
-
-    function showAuthFeedback(msg, ok = false) {
-      const box = document.getElementById('authFeedback');
-      box.textContent = msg;
-      box.className = `text-xs rounded-2xl px-3.5 py-2.5 ${ok ? 'bg-emerald-500/15 text-emerald-700' : 'bg-rose-500/15 text-rose-700'}`;
-      box.classList.remove('hidden');
-    }
-
-    async function handleAuthSubmit(e) {
-      e.preventDefault();
-      if (!sbClient) return showAuthFeedback('Hubungkan Supabase dulu atau klik Mode Lokal Offline.');
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-      const btn = document.getElementById('authSubmitBtn');
-      btn.disabled = true;
-      try {
-        if (state.authMode === 'login') {
-          const { data, error } = await withTimeout(sbClient.auth.signInWithPassword({ email, password }), 8000);
-          if (error) return showAuthFeedback(error.message);
-          state.user = data.user; state.isLocalDemo = false;
-          state.profile = await fetchProfile(data.user);
-          updateAuthUI(); renderAll(); await loadCloud();
-          toast('Berhasil masuk.', 'success');
-        } else {
-          const { error } = await withTimeout(sbClient.auth.signUp({ email, password }), 8000);
-          if (error) return showAuthFeedback(error.message);
-          showAuthFeedback('Sign Up berhasil. Cek email (jika aktif) lalu set admin di SQL Editor.', true);
-        }
-      } catch (err) { showAuthFeedback(err.message || 'Gagal auth.'); }
-      finally { btn.disabled = false; }
-    }
-
-    function switchTab(tab) {
-      document.querySelectorAll('.nav-tab').forEach((b) => {
-        const hideAdmin = b.id === 'adminNavBtn' && state.profile?.role !== 'admin';
-        b.className = `nav-tab ${hideAdmin ? 'hidden' : ''} apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium ${b.dataset.nav === tab ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-slate-600 dark:text-zinc-400'}`;
+      state.items.forEach((it) => {
+        if (it.round === name) it.round = prevActive;
       });
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
-      if (tab === 'preview') renderPreview();
-      if (tab === 'admin') loadAdminProfiles();
+      state.rounds = state.rounds.filter((r) => r !== name);
+      if (!state.rounds.length) state.rounds = ['BEFORE NEGO'];
+      state.activeRound = state.rounds.includes(prevActive) ? prevActive : state.rounds[0];
+      lastAddedRound = null;
+      clearTimeout(undoRoundTimer);
+      saveLocalState();
+      renderAll();
+      syncCancelRoundButton();
+      toast(`Penambahan ronde "${name}" dibatalkan.`, 'info');
     }
 
-    function renderRoundSelects() {
-      ['activeRoundSelect', 'bulkRoundSelect'].forEach((id) => {
-        document.getElementById(id).innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
+    function syncCancelRoundButton() {
+      const btn = document.getElementById('cancelLastRoundBtn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !lastAddedRound);
+      btn.textContent = lastAddedRound ? `Batal "${lastAddedRound.name}"` : 'Batal Ronde Baru';
+    }
+
+    function showUndoRoundToast(roundName) {
+      clearTimeout(undoRoundTimer);
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg';
+      el.innerHTML = `<span>Ronde <b>${roundName}</b> ditambah.</span><button type="button" class="underline text-sky-300 font-semibold">Cancel</button>`;
+      el.querySelector('button').addEventListener('click', () => {
+        el.remove();
+        cancelLastAddedRound();
       });
-      document.getElementById('bulkVendorSelect').innerHTML = state.vendors.map((v) => `<option value="${v}">${v}</option>`).join('');
+      document.getElementById('toastRoot').appendChild(el);
+      undoRoundTimer = setTimeout(() => {
+        el.remove();
+        lastAddedRound = null;
+        syncCancelRoundButton();
+      }, 8000);
+    }
+
+    function renderSelects() {
+      const roundSel = document.getElementById('activeRoundSelect');
+      roundSel.innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
+
+      const pasteRoundSel = document.getElementById('pasteRoundSelect');
+      pasteRoundSel.innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
+
+      const pasteVendorSel = document.getElementById('pasteVendorSelect');
+      pasteVendorSel.innerHTML = state.vendors.map((v) => `<option value="${v}">${v}</option>`).join('');
     }
 
     function renderGrid() {
-      renderRoundSelects();
-      document.getElementById('sapGridHead').innerHTML = `<tr><th class="py-3 px-3 w-12 text-center">#</th><th class="py-3 px-3 min-w-[240px]">ITEM</th><th class="py-3 px-3 w-24 text-right">QTY</th>${state.vendors.map((v) => `<th class="py-3 px-3 min-w-[165px] text-right">${v}</th>`).join('')}<th class="py-3 px-3 min-w-[140px]">REMARKS</th><th class="py-3 px-2 w-12"></th></tr>`;
-      const rows = state.items.filter((i) => i.round === state.activeRound);
-      document.getElementById('itemCountLabel').textContent = `${rows.length} item di ${state.activeRound}`;
-      const body = document.getElementById('sapGridBody');
-      body.innerHTML = rows.map((row, idx) => `<tr data-row-id="${row.id}"><td class="py-2 px-3 text-center font-mono text-xs">${idx + 1}</td><td class="p-1.5"><input data-field="item" value="${row.item.replace(/"/g,'&quot;')}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700" /></td><td class="p-1.5"><input data-field="qty" value="${row.qty}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-right font-mono" /></td>${state.vendors.map((v) => `<td class="p-1.5"><input data-vendor="${v.replace(/"/g,'&quot;')}" value="${row.prices?.[v] ? formatIDR(row.prices[v]) : ''}" placeholder="0" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-right font-mono" /></td>`).join('')}<td class="p-1.5"><input data-field="remarks" value="${(row.remarks||'').replace(/"/g,'&quot;')}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700" /></td><td class="p-1.5 text-center"><button data-del="${row.id}" class="text-slate-400 hover:text-rose-500">✕</button></td></tr>`).join('');
-      body.querySelectorAll('input').forEach((inp) => {
-        inp.addEventListener('change', () => {
-          const r = state.items.find((x) => x.id === inp.closest('tr').dataset.rowId);
-          if (!r) return;
-          if (inp.dataset.field === 'item') r.item = inp.value;
-          if (inp.dataset.field === 'qty') r.qty = Math.max(0, parseNumberID(inp.value));
-          if (inp.dataset.field === 'remarks') r.remarks = inp.value;
-          if (inp.dataset.vendor) { r.prices = r.prices || {}; r.prices[inp.dataset.vendor] = parseNumberID(inp.value); }
+      const tbody = document.getElementById('sapGridBody');
+      const roundItems = state.items
+        .map((it, idx) => ({ it, idx }))
+        .filter(({ it }) => it.round === state.activeRound);
+
+      let activeTotal = 0;
+      tbody.innerHTML = roundItems.map(({ it, idx }, i) => {
+        const sub = (Number(it.qty) || 0) * (Number(it.price) || 0);
+        activeTotal += sub;
+        const vendorOpts = state.vendors.map((v) => `<option value="${v}" ${v === it.vendor ? 'selected' : ''}>${v}</option>`).join('');
+        return `
+          <tr>
+            <td class="py-2 px-3 text-slate-400">${i + 1}</td>
+            <td class="py-2 px-3"><input data-idx="${idx}" data-field="item" value="${(it.item || '').replace(/"/g, '&quot;')}" class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
+            <td class="py-2 px-3"><select data-idx="${idx}" data-field="vendor" class="w-full h-9 px-2 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700">${vendorOpts}</select></td>
+            <td class="py-2 px-3"><input type="number" min="0" step="any" data-idx="${idx}" data-field="qty" value="${it.qty ?? 1}" class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
+            <td class="py-2 px-3"><input type="number" min="0" step="any" data-idx="${idx}" data-field="price" value="${it.price ?? 0}" class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
+            <td class="py-2 px-3 text-right font-medium">${formatRp(sub)}</td>
+            <td class="py-2 px-3 text-center"><button data-del-row="${idx}" class="text-rose-500 hover:underline text-xs">Hapus</button></td>
+          </tr>`;
+      }).join('') || `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada item di ronde ${state.activeRound}. Klik "+ Tambah Baris" atau "Bulk Paste SAP".</td></tr>`;
+
+      document.getElementById('totalItemsCount').textContent = String(state.items.length);
+      document.getElementById('activeRoundTotal').textContent = formatRp(activeTotal);
+
+      tbody.querySelectorAll('[data-field]').forEach((el) => {
+        el.addEventListener('change', () => {
+          const idx = Number(el.dataset.idx);
+          const field = el.dataset.field;
+          state.items[idx][field] = (field === 'qty' || field === 'price') ? (Number(el.value) || 0) : el.value;
           saveLocalState();
+          renderGrid();
+          renderPreview();
         });
       });
-      body.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { state.items = state.items.filter((x) => x.id !== b.dataset.del); saveLocalState(); renderGrid(); }));
+
+      tbody.querySelectorAll('[data-del-row]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.items.splice(Number(btn.dataset.delRow), 1);
+          saveLocalState();
+          renderAll();
+        });
+      });
     }
 
     function renderPreview() {
-      let html = `<table class="w-full text-xs"><thead><tr class="bg-slate-100 dark:bg-zinc-900"><th class="p-2">No</th><th class="p-2 text-left">NEGO</th><th class="p-2 text-left">ITEM</th><th class="p-2 text-right">QTY</th>${state.vendors.map((v) => `<th class="p-2 text-right">${v}</th>`).join('')}<th class="p-2 text-left">REMARKS</th></tr></thead><tbody>`;
-      state.rounds.forEach((round, rIdx) => {
-        state.items.filter((x) => x.round === round).forEach((row, iIdx) => {
-          html += `<tr><td class="p-1.5 text-center font-mono">${iIdx === 0 ? rIdx + 1 : ''}</td><td class="p-1.5 font-medium">${iIdx === 0 ? round : ''}</td><td class="p-1.5">${row.item}</td><td class="p-1.5 text-right font-mono">${row.qty}</td>${state.vendors.map((v) => `<td class="p-1.5 text-right font-mono">Rp ${formatIDR(row.prices?.[v] || 0)}</td>`).join('')}<td class="p-1.5">${row.remarks || ''}</td></tr>`;
-        });
-      });
-      document.getElementById('excelPreviewContainer').innerHTML = html + '</tbody></table>';
+      const table = document.getElementById('previewMatrixTable');
+      const uniqueItems = [...new Set(state.items.map((i) => i.item).filter(Boolean))];
+      if (!uniqueItems.length) {
+        table.innerHTML = '<tr><td class="py-6 text-center text-slate-400">Belum ada data untuk preview.</td></tr>';
+        return;
+      }
+      const cols = [];
+      state.vendors.forEach((v) => state.rounds.forEach((r) => cols.push({ v, r })));
+
+      const head = `<thead><tr class="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900">
+        <th class="py-2.5 px-3 sticky left-0 bg-slate-50 dark:bg-zinc-900">ITEM</th>
+        ${cols.map((c) => `<th class="py-2.5 px-3 whitespace-nowrap">${c.v}<br><span class="text-[10px] text-sky-600">${c.r}</span></th>`).join('')}
+      </tr></thead>`;
+
+      const body = `<tbody>${uniqueItems.map((name) => `
+        <tr class="border-b border-slate-100 dark:border-zinc-800/60">
+          <td class="py-2 px-3 font-medium sticky left-0 bg-white dark:bg-zinc-900">${name}</td>
+          ${cols.map((c) => {
+            const found = state.items.filter((i) => i.item === name && i.vendor === c.v && i.round === c.r);
+            const total = found.reduce((acc, x) => acc + (Number(x.qty) || 0) * (Number(x.price) || 0), 0);
+            return `<td class="py-2 px-3 whitespace-nowrap">${total ? formatRp(total) : '-'}</td>`;
+          }).join('')}
+        </tr>`).join('')}</tbody>`;
+
+      table.innerHTML = head + body;
     }
 
     function renderVendorsAndRounds() {
-      document.getElementById('vendorList').innerHTML = state.vendors.map((v, i) => `<li class="flex justify-between px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-zinc-900/75 text-sm"><span>${v}</span>${state.vendors.length > 1 ? `<button data-rmv="${i}" class="text-rose-500 text-xs">Hapus</button>` : ''}</li>`).join('');
-      document.getElementById('roundList').innerHTML = state.rounds.map((r, i) => `<li class="flex justify-between px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-zinc-900/75 text-sm"><span>${r}</span>${state.rounds.length > 1 ? `<button data-rmr="${i}" class="text-rose-500 text-xs">Hapus</button>` : ''}</li>`).join('');
-      document.querySelectorAll('[data-rmv]').forEach((b) => b.addEventListener('click', () => { state.vendors.splice(+b.dataset.rmv, 1); saveLocalState(); renderAll(); }));
-      document.querySelectorAll('[data-rmr]').forEach((b) => b.addEventListener('click', () => { state.rounds.splice(+b.dataset.rmr, 1); state.activeRound = state.rounds[0]; saveLocalState(); renderAll(); }));
+      document.getElementById('vendorList').innerHTML = state.vendors.map((v) => `
+        <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
+          <span>${v}</span>
+        </li>`).join('');
+
+      document.getElementById('roundList').innerHTML = state.rounds.map((r) => `
+        <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
+          <span>${r} ${r === state.activeRound ? '<span class="text-xs text-sky-600 font-semibold">(Aktif)</span>' : ''}</span>
+        </li>`).join('');
+    }
+
+    function renderAll() {
+      renderSelects();
+      renderGrid();
+      renderPreview();
+      renderVendorsAndRounds();
+      syncAccessUI();
     }
 
     async function loadAdminProfiles() {
       const tbody = document.getElementById('adminProfilesBody');
-      if (!sbClient) return (tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center">Hubungkan Supabase dulu.</td></tr>');
+      if (!sbClient) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center">Hubungkan Supabase dulu.</td></tr>';
+        return;
+      }
       const { data, error } = await sbClient.from('profiles').select('id, email, role, status').order('email');
-      if (error) return (tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-500">${error.message}</td></tr>`);
-      tbody.innerHTML = (data || []).map((p) => `<tr><td class="py-2.5 px-3">${p.email}</td><td class="py-2.5 px-3">${p.role}</td><td class="py-2.5 px-3">${p.status}</td><td class="py-2.5 px-3 text-right space-x-2"><button data-app="${p.id}" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs">Approve</button><button data-rev="${p.id}" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs">Cabut</button></td></tr>`).join('');
-      tbody.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', async () => { await sbClient.from('profiles').update({ status: 'approved' }).eq('id', b.dataset.app); loadAdminProfiles(); }));
-      tbody.querySelectorAll('[data-rev]').forEach((b) => b.addEventListener('click', async () => { await sbClient.from('profiles').update({ status: 'revoked' }).eq('id', b.dataset.rev); loadAdminProfiles(); }));
-    }
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-500">${error.message}</td></tr>`;
+        return;
+      }
+      const currentUserId = state.user?.id;
+      tbody.innerHTML = (data || []).map((p) => {
+        const isSelf = p.id === currentUserId;
+        return `
+          <tr>
+            <td class="py-2.5 px-3 font-medium">${p.email || '-'} ${isSelf ? '<span class="text-[10px] text-sky-500">(Anda)</span>' : ''}</td>
+            <td class="py-2.5 px-3">
+              <select data-role-id="${p.id}" ${isSelf ? 'disabled' : ''} class="h-8 px-2 rounded-lg bg-white/80 dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs">
+                <option value="user" ${p.role === 'user' ? 'selected' : ''}>user</option>
+                <option value="admin" ${p.role === 'admin' ? 'selected' : ''}>admin</option>
+              </select>
+            </td>
+            <td class="py-2.5 px-3">
+              <span class="px-2 py-0.5 rounded-full text-xs font-medium ${
+                p.status === 'approved' ? 'bg-emerald-500/15 text-emerald-600' :
+                p.status === 'revoked' ? 'bg-rose-500/15 text-rose-600' :
+                'bg-amber-500/15 text-amber-600'
+              }">${p.status}</span>
+            </td>
+            <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
+              <button data-set-status="${p.id}:approved" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs">Approve</button>
+              <button data-set-status="${p.id}:pending" class="px-2.5 py-1 rounded-full bg-amber-500 text-white text-xs">Pending</button>
+              <button data-set-status="${p.id}:revoked" ${isSelf ? 'disabled' : ''} class="px-2.5 py-1 rounded-full bg-rose-600 disabled:opacity-40 text-white text-xs">Cabut Akses</button>
+              <button data-del-profile="${p.id}" ${isSelf ? 'disabled' : ''} class="px-2.5 py-1 rounded-full bg-slate-700 disabled:opacity-40 text-white text-xs">Hapus</button>
+            </td>
+          </tr>`;
+      }).join('');
 
-    async function exportExcel() {
-      const wb = new ExcelJS.Workbook();
-      const ws = wb.addWorksheet('Cost Saving');
-      const hdr = ws.addRow(['No', 'NEGO', 'ITEM', 'QTY', ...state.vendors, 'REMARKS']);
-      hdr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      hdr.eachCell((c) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } }; c.alignment = { horizontal: 'center' }; });
-      state.rounds.forEach((round, rIdx) => {
-        state.items.filter((x) => x.round === round).forEach((row, iIdx) => {
-          const er = ws.addRow([iIdx === 0 ? rIdx + 1 : '', iIdx === 0 ? round : '', row.item, row.qty, ...state.vendors.map((v) => row.prices?.[v] || 0), row.remarks || '']);
-          er.eachCell((c, idx) => { if (idx >= 5 && idx <= 4 + state.vendors.length) c.numFmt = '"Rp"#,##0'; });
+      tbody.querySelectorAll('[data-role-id]').forEach((sel) => {
+        sel.addEventListener('change', async () => {
+          const { error: err } = await sbClient.from('profiles').update({ role: sel.value }).eq('id', sel.dataset.roleId);
+          toast(err ? err.message : 'Role diperbarui.', err ? 'error' : 'success');
+          loadAdminProfiles();
         });
       });
-      const buf = await wb.xlsx.writeBuffer();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-      a.download = `Cost_Saving_${new Date().toISOString().slice(0,10)}.xlsx`;
-      a.click();
+
+      tbody.querySelectorAll('[data-set-status]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const [id, status] = btn.dataset.setStatus.split(':');
+          const { error: err } = await sbClient.from('profiles').update({ status }).eq('id', id);
+          toast(err ? err.message : `Status diubah ke ${status}.`, err ? 'error' : 'success');
+          loadAdminProfiles();
+        });
+      });
+
+      tbody.querySelectorAll('[data-del-profile]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (!confirm('Hapus profil user ini dari tabel profiles?')) return;
+          const { error: err } = await sbClient.from('profiles').delete().eq('id', btn.dataset.delProfile);
+          toast(err ? err.message : 'Profil dihapus.', err ? 'error' : 'success');
+          loadAdminProfiles();
+        });
+      });
     }
 
-    const renderAll = () => { renderGrid(); renderVendorsAndRounds(); renderPreview(); };
+    async function refreshSessionAndProfile() {
+      if (!sbClient) return;
+      const { data: { session } } = await sbClient.auth.getSession();
+      state.user = session?.user || null;
+      state.profile = null;
+      if (state.user) {
+        const { data } = await sbClient.from('profiles').select('id, email, role, status').eq('id', state.user.id).maybeSingle();
+        state.profile = data || null;
+      }
+      renderAll();
+    }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) === 'dark');
-      loadLocalState();
-      initSupabase();
+    function initSupabase(url, key) {
+      if (!url || !key) return;
+      sbClient = window.supabase.createClient(url.trim(), key.trim());
+      document.getElementById('cloudStatusBadge').textContent = 'Supabase Connected';
+      document.getElementById('cloudStatusBadge').className = 'px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+      sbClient.auth.onAuthStateChange(() => refreshSessionAndProfile());
+      refreshSessionAndProfile();
+    }
 
-      document.getElementById('themeToggle').addEventListener('click', () => applyTheme(!document.documentElement.classList.contains('dark')));
-      document.getElementById('tabLogin').addEventListener('click', () => setAuthMode('login'));
-      document.getElementById('tabSignup').addEventListener('click', () => setAuthMode('signup'));
-      document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
-      document.getElementById('demoEnterBtn').addEventListener('click', () => { localStorage.setItem(STORAGE_KEYS.LOCAL_SESSION, '1'); state.isLocalDemo = true; state.profile = { role: 'user', status: 'local' }; updateAuthUI(); renderAll(); });
-      document.getElementById('logoutBtn').addEventListener('click', async () => { try { if (sbClient) await sbClient.auth.signOut(); } catch {} localStorage.removeItem(STORAGE_KEYS.LOCAL_SESSION); state.user = null; state.profile = null; state.isLocalDemo = false; updateAuthUI(); });
-      document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.nav)));
-      document.getElementById('activeRoundSelect').addEventListener('change', (e) => { state.activeRound = e.target.value; saveLocalState(); renderGrid(); });
-      document.getElementById('addRowBtn').addEventListener('click', () => { state.items.push({ id: crypto.randomUUID(), round: state.activeRound, item: '', qty: 1, prices: {}, remarks: '' }); saveLocalState(); renderGrid(); });
-      document.getElementById('clearRoundBtn').addEventListener('click', () => { state.items = state.items.filter((x) => x.round !== state.activeRound); saveLocalState(); renderGrid(); });
-      document.getElementById('quickAddRoundBtn').addEventListener('click', () => { const r = `NEGO ${state.rounds.length}th ROUND`; state.rounds.push(r); state.activeRound = r; saveLocalState(); renderAll(); });
-      document.getElementById('addRoundBtn').addEventListener('click', () => { const inp = document.getElementById('newRoundInput'); const r = inp.value.trim().toUpperCase(); if (!r) return; state.rounds.push(r); state.activeRound = r; inp.value = ''; saveLocalState(); renderAll(); });
-      document.getElementById('addVendorBtn').addEventListener('click', () => { const inp = document.getElementById('newVendorInput'); const v = inp.value.trim().toUpperCase(); if (!v) return; state.vendors.push(v); inp.value = ''; saveLocalState(); renderAll(); });
-
-      const bulkModal = document.getElementById('bulkPasteModal');
-      document.getElementById('openBulkPasteBtn').addEventListener('click', () => { renderRoundSelects(); bulkModal.classList.remove('hidden'); bulkModal.classList.add('flex'); });
-      const closeBulk = () => { bulkModal.classList.add('hidden'); bulkModal.classList.remove('flex'); };
-      document.getElementById('closeBulkPasteBtn').addEventListener('click', closeBulk);
-      document.getElementById('cancelBulkPasteBtn').addEventListener('click', closeBulk);
-      document.getElementById('applyBulkPasteBtn').addEventListener('click', () => {
-        const round = document.getElementById('bulkRoundSelect').value, vendor = document.getElementById('bulkVendorSelect').value;
-        document.getElementById('bulkPasteTextarea').value.split(/\r?\n/).filter((l) => l.trim()).forEach((l) => {
-          const [item, qty, price] = l.split('\t');
-          state.items.push({ id: crypto.randomUUID(), round, item: (item||'').trim(), qty: Math.max(1, parseNumberID(qty||1)), prices: { [vendor]: parseNumberID(price||0) }, remarks: '' });
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-800';
         });
-        state.activeRound = round; saveLocalState(); renderAll(); closeBulk();
+        btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-white dark:bg-white dark:text-zinc-900';
+        if (tab === 'admin') loadAdminProfiles();
       });
-
-      const sbModal = document.getElementById('supabaseModal');
-      document.getElementById('openSupabaseBtn').addEventListener('click', () => {
-        const cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.SB_CFG) || 'null');
-        document.getElementById('sbUrlInput').value = cfg?.url || '';
-        document.getElementById('sbKeyInput').value = cfg?.key || '';
-        sbModal.classList.remove('hidden'); sbModal.classList.add('flex');
-      });
-      const closeSb = () => { sbModal.classList.add('hidden'); sbModal.classList.remove('flex'); };
-      document.getElementById('closeSupabaseBtn').addEventListener('click', closeSb);
-      document.getElementById('cancelSupabaseBtn').addEventListener('click', closeSb);
-      document.getElementById('saveSupabaseBtn').addEventListener('click', async () => {
-        const url = sanitizeSupabaseUrl(document.getElementById('sbUrlInput').value);
-        const key = document.getElementById('sbKeyInput').value.trim();
-        if (!url || !key) return toast('URL dan key wajib diisi.', 'error');
-        try {
-          const res = await withTimeout(fetch(`${url}/auth/v1/health`, { headers: { apikey: key } }), 8000);
-          if (!res.ok) return toast(`Koneksi ditolak (${res.status}). Cek URL/key.`, 'error');
-        } catch (err) { return toast(`Tidak bisa menghubungi server: ${err.message}`, 'error'); }
-        localStorage.setItem(STORAGE_KEYS.SB_CFG, JSON.stringify({ url, key }));
-        localStorage.removeItem(STORAGE_KEYS.LOCAL_SESSION);
-        state.isLocalDemo = false; state.profile = null;
-        initSupabase(); closeSb(); await checkSession();
-        toast('Supabase terhubung.', 'success');
-      });
-      document.getElementById('clearSupabaseBtn').addEventListener('click', () => { localStorage.removeItem(STORAGE_KEYS.SB_CFG); initSupabase(); toast('Koneksi direset.', 'info'); });
-
-      document.getElementById('syncSupabaseBtn').addEventListener('click', async () => {
-        if (!sbClient || !state.user) return toast('Login Supabase dulu.', 'info');
-        const { error } = await sbClient.from('cost_saving_projects').upsert({ id: 'default-workspace', title: 'Cost Saving Workspace', vendors: state.vendors, rounds: state.rounds, items: state.items, updated_at: new Date().toISOString() });
-        toast(error ? error.message : 'Data tersimpan ke cloud.', error ? 'error' : 'success');
-      });
-
-      document.getElementById('refreshApprovalBtn').addEventListener('click', async () => { state.profile = await fetchProfile(state.user); updateAuthUI(); });
-      document.getElementById('refreshProfilesBtn').addEventListener('click', loadAdminProfiles);
-      document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
-
-      await checkSession();
     });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    document.getElementById('activeRoundSelect').addEventListener('change', (e) => {
+      state.activeRound = e.target.value;
+      saveLocalState();
+      renderGrid();
+    });
+
+    document.getElementById('quickAddRoundBtn').addEventListener('click', () => {
+      addRoundWithUndo(`NEGO ${state.rounds.length}th ROUND`);
+    });
+    document.getElementById('cancelLastRoundBtn').addEventListener('click', cancelLastAddedRound);
+
+    document.getElementById('addItemRowBtn').addEventListener('click', () => {
+      state.items.push({ round: state.activeRound, vendor: state.vendors[0] || 'VENDOR', item: '', qty: 1, price: 0 });
+      saveLocalState();
+      renderGrid();
+    });
+
+    document.getElementById('clearActiveRoundItemsBtn').addEventListener('click', () => {
+      if (!confirm(`Hapus semua item di ronde ${state.activeRound}?`)) return;
+      state.items = state.items.filter((i) => i.round !== state.activeRound);
+      saveLocalState();
+      renderAll();
+    });
+
+    document.getElementById('addVendorBtn').addEventListener('click', () => {
+      const v = document.getElementById('newVendorInput').value.trim().toUpperCase();
+      if (!v) return;
+      if (!state.vendors.includes(v)) state.vendors.push(v);
+      document.getElementById('newVendorInput').value = '';
+      saveLocalState();
+      renderAll();
+    });
+
+    document.getElementById('addRoundBtn').addEventListener('click', () => {
+      const r = document.getElementById('newRoundInput').value.trim().toUpperCase();
+      if (!r) return;
+      document.getElementById('newRoundInput').value = '';
+      addRoundWithUndo(r);
+    });
+
+    // Bulk Paste Modal (3 Kolom)
+    const bulkModal = document.getElementById('bulkPasteModal');
+    document.getElementById('openBulkPasteBtn').addEventListener('click', () => {
+      renderSelects();
+      bulkModal.classList.remove('hidden');
+    });
+    ['closeBulkPasteBtn', 'cancelBulkPasteBtn'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => bulkModal.classList.add('hidden'));
+    });
+    document.getElementById('importBulkPasteBtn').addEventListener('click', () => {
+      const round = document.getElementById('pasteRoundSelect').value;
+      const vendor = document.getElementById('pasteVendorSelect').value;
+      const shortTextRaw = document.getElementById('pasteShortText').value;
+      const qtyRaw = document.getElementById('pasteQty').value;
+      const priceRaw = document.getElementById('pastePrice').value;
+
+      const items = shortTextRaw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+      const qtys = qtyRaw.split(/\r?\n/).map((s) => s.trim());
+      const prices = priceRaw.split(/\r?\n/).map((s) => s.trim());
+
+      if (!items.length) {
+        toast('Kolom Short Text masih kosong.', 'error');
+        return;
+      }
+
+      const rows = items.map((name, idx) => ({
+        round,
+        vendor,
+        item: name,
+        qty: parseNumberId(qtys[idx] ?? 1) || 1,
+        price: parseNumberId(prices[idx] ?? 0)
+      }));
+
+      state.items.push(...rows);
+      state.activeRound = round;
+      saveLocalState();
+      renderAll();
+      bulkModal.classList.add('hidden');
+      document.getElementById('pasteShortText').value = '';
+      document.getElementById('pasteQty').value = '';
+      document.getElementById('pastePrice').value = '';
+      toast(`${rows.length} item berhasil di-import ke ${round} (${vendor}).`, 'success');
+    });
+
+    // Auth Modal
+    const authModal = document.getElementById('authModal');
+    document.getElementById('openAuthBtn').addEventListener('click', () => authModal.classList.remove('hidden'));
+    document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.add('hidden'));
+
+    document.getElementById('connectSbBtn').addEventListener('click', () => {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbAnonKeyInput').value.trim();
+      localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
+      initSupabase(url, key);
+      toast('Konfigurasi Supabase disimpan.', 'success');
+    });
+
+    document.getElementById('signInBtn').addEventListener('click', async () => {
+      if (!sbClient) return toast('Hubungkan Supabase dulu.', 'error');
+      const email = document.getElementById('authEmailInput').value.trim();
+      const password = document.getElementById('authPasswordInput').value;
+      const { error } = await sbClient.auth.signInWithPassword({ email, password });
+      if (error) return toast(error.message, 'error');
+      authModal.classList.add('hidden');
+      toast('Login berhasil.', 'success');
+      refreshSessionAndProfile();
+    });
+
+    document.getElementById('signUpBtn').addEventListener('click', async () => {
+      if (!sbClient) return toast('Hubungkan Supabase dulu.', 'error');
+      const email = document.getElementById('authEmailInput').value.trim();
+      const password = document.getElementById('authPasswordInput').value;
+      const { error } = await sbClient.auth.signUp({ email, password });
+      toast(error ? error.message : 'Registrasi berhasil. Cek email/status approval.', error ? 'error' : 'success');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      if (!sbClient) return;
+      await sbClient.auth.signOut();
+      state.user = null;
+      state.profile = null;
+      renderAll();
+      toast('Anda telah keluar.', 'info');
+    });
+
+    document.getElementById('checkStatusBtn').addEventListener('click', refreshSessionAndProfile);
+    document.getElementById('refreshAdminBtn').addEventListener('click', loadAdminProfiles);
+
+    // Sync Cloud
+    document.getElementById('syncCloudBtn').addEventListener('click', async () => {
+      if (!sbClient || !state.user) return toast('Login Supabase dulu untuk Sync Cloud.', 'error');
+      if (!isCurrentUserApproved()) return toast('Akun belum approved untuk Sync Cloud.', 'error');
+      const payload = {
+        user_id: state.user.id,
+        project_id: state.projectId,
+        rounds: state.rounds,
+        vendors: state.vendors,
+        items: state.items,
+        updated_at: new Date().toISOString()
+      };
+      const { error } = await sbClient.from('cost_saving_projects').upsert(payload, { onConflict: 'user_id,project_id' });
+      toast(error ? error.message : 'Sync Cloud berhasil.', error ? 'error' : 'success');
+    });
+
+    // Export CSV
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['ROUND', 'VENDOR', 'ITEM', 'QTY', 'PRICE', 'SUBTOTAL'];
+      const lines = [headers.join(',')];
+      state.items.forEach((i) => {
+        const sub = (Number(i.qty) || 0) * (Number(i.price) || 0);
+        lines.push([i.round, i.vendor, i.item, i.qty, i.price, sub].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cost-saving-${state.activeRound.toLowerCase().replace(/\s+/g, '-')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Boot
+    loadLocalState();
+    renderAll();
+    try {
+      const cfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
+      if (cfg?.url && cfg?.key) {
+        document.getElementById('sbUrlInput').value = cfg.url;
+        document.getElementById('sbAnonKeyInput').value = cfg.key;
+        initSupabase(cfg.url, cfg.key);
+      }
+    } catch (_) {}
   </script>
 </body>
 </html>
