@@ -15,47 +15,17 @@
           fontFamily: {
             sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
           },
-          transitionTimingFunction: {
-            apple: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          },
         },
       },
     };
   </script>
   <style>
-    :root {
-      --glass-bg: rgba(255, 255, 255, 0.82);
-      --glass-border: rgba(15, 23, 42, 0.08);
-    }
-    html.dark {
-      --glass-bg: rgba(24, 24, 27, 0.8);
-      --glass-border: rgba(255, 255, 255, 0.1);
-    }
-    body {
-      background:
-        radial-gradient(circle at 12% 8%, rgba(0, 113, 227, 0.09), transparent 42%),
-        radial-gradient(circle at 88% 15%, rgba(14, 165, 233, 0.07), transparent 40%),
-        #f5f5f7;
-      transition: background-color 300ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
-    }
-    html.dark body {
-      background:
-        radial-gradient(circle at 14% 10%, rgba(10, 132, 255, 0.16), transparent 44%),
-        radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.09), transparent 42%),
-        #09090b;
-    }
-    .glass {
-      background: var(--glass-bg);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid var(--glass-border);
-    }
-    @keyframes appleFadeIn {
-      from { opacity: 0; transform: translateY(8px) scale(0.994); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .animate-apple { animation: appleFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .apple-btn { transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease; }
+    :root { --glass-bg: rgba(255,255,255,0.82); --glass-border: rgba(15,23,42,0.08); }
+    html.dark { --glass-bg: rgba(24,24,27,0.8); --glass-border: rgba(255,255,255,0.1); }
+    body { background: radial-gradient(circle at 12% 8%, rgba(0,113,227,0.09), transparent 42%), #f5f5f7; }
+    html.dark body { background: radial-gradient(circle at 14% 10%, rgba(10,132,255,0.16), transparent 44%), #09090b; }
+    .glass { background: var(--glass-bg); backdrop-filter: blur(20px) saturate(180%); border: 1px solid var(--glass-border); }
+    .apple-btn { transition: transform 160ms ease, background-color 180ms ease; }
     .apple-btn:active { transform: scale(0.97); }
     .grid-cell:focus { outline: none; box-shadow: inset 0 0 0 2px #0071E3; }
     html.dark .grid-cell:focus { box-shadow: inset 0 0 0 2px #0A84FF; }
@@ -65,31 +35,27 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-900 dark:text-zinc-100 antialiased">
-
   <div id="toastRoot" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <header class="sticky top-0 z-40 glass border-b border-slate-200/70 dark:border-zinc-800/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-700 dark:from-sky-500 dark:to-indigo-600 text-white flex items-center justify-center font-semibold shrink-0">CS</div>
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-700 text-white flex items-center justify-center font-semibold shrink-0">CS</div>
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Cost Saving Builder</h1>
-            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200/80 dark:bg-zinc-800 text-slate-600 dark:text-zinc-300">
+            <h1 class="text-sm sm:text-base font-semibold truncate">Cost Saving Builder</h1>
+            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-200/80 dark:bg-zinc-800">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Local Mode
             </span>
           </div>
           <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">SAP ME2N Paste &amp; Excel Template Export</p>
         </div>
       </div>
-
       <div class="flex items-center gap-2">
-        <button id="themeToggle" type="button" class="apple-btn h-9 px-3 rounded-full glass text-xs font-medium flex items-center gap-1.5">
-          <span id="themeIcon">🌙</span><span id="themeLabel" class="hidden sm:inline">Night</span>
-        </button>
+        <button id="themeToggle" type="button" class="apple-btn h-9 px-3 rounded-full glass text-xs font-medium"><span id="themeIcon">🌙</span> <span id="themeLabel" class="hidden sm:inline">Night</span></button>
         <button id="openSupabaseBtn" type="button" class="apple-btn h-9 px-3.5 rounded-full glass text-xs font-medium">Supabase</button>
         <div id="authHeaderControls" class="hidden items-center gap-2">
-          <span id="userRolePill" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300"></span>
+          <span id="userRolePill" class="hidden md:inline-flex px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-700 dark:text-sky-300"></span>
           <button id="logoutBtn" type="button" class="apple-btn h-9 px-3.5 rounded-full bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium">Keluar</button>
         </div>
       </div>
@@ -97,47 +63,42 @@
   </header>
 
   <main id="authView" class="flex-1 flex items-center justify-center px-4 py-12">
-    <div class="w-full max-w-md glass rounded-3xl p-7 sm:p-8 shadow-xl animate-apple">
+    <div class="w-full max-w-md glass rounded-3xl p-7 sm:p-8 shadow-xl">
       <div class="text-center mb-6">
-        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-700 dark:from-sky-500 dark:to-indigo-600 text-white flex items-center justify-center text-lg font-semibold">CS</div>
-        <h2 class="text-2xl font-semibold tracking-tight">Masuk ke Workspace</h2>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">Akses akun terdaftar atau ajukan permintaan akses baru.</p>
+        <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-slate-900 to-sky-700 text-white flex items-center justify-center text-lg font-semibold">CS</div>
+        <h2 class="text-2xl font-semibold">Masuk ke Workspace</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 mt-1">Login akun terdaftar atau Sign Up untuk request akses.</p>
       </div>
-
       <div class="grid grid-cols-2 p-1 rounded-2xl bg-slate-200/75 dark:bg-zinc-800/90 mb-6">
         <button id="tabLogin" type="button" class="apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm">Login</button>
         <button id="tabSignup" type="button" class="apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Sign Up</button>
       </div>
-
       <form id="authForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-zinc-300 mb-1.5">Email</label>
-          <input id="authEmail" type="email" required autocomplete="email" placeholder="nama@perusahaan.com"
-            class="w-full h-11 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label class="block text-xs font-medium mb-1.5">Email</label>
+          <input id="authEmail" type="email" required autocomplete="email" class="w-full h-11 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-600 dark:text-zinc-300 mb-1.5">Password</label>
-          <input id="authPassword" type="password" required autocomplete="current-password" placeholder="••••••••"
-            class="w-full h-11 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <label class="block text-xs font-medium mb-1.5">Password</label>
+          <input id="authPassword" type="password" required autocomplete="current-password" class="w-full h-11 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
         </div>
         <p id="authFeedback" class="hidden text-xs rounded-2xl px-3.5 py-2.5"></p>
-        <button id="authSubmitBtn" type="submit" class="apple-btn w-full h-11 rounded-2xl bg-[#0071E3] hover:bg-[#0062c4] dark:bg-[#0A84FF] text-white text-sm font-medium">Masuk</button>
+        <button id="authSubmitBtn" type="submit" class="apple-btn w-full h-11 rounded-2xl bg-[#0071E3] text-white text-sm font-medium">Masuk</button>
       </form>
-
-      <div class="mt-6 pt-5 border-t border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-        <span>Status akses diatur oleh Admin.</span>
-        <button id="demoEnterBtn" type="button" class="text-sky-600 dark:text-sky-400 font-medium hover:underline">Mode Lokal Offline</button>
+      <div class="mt-6 pt-5 border-t border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-[11px] text-slate-500">
+        <span>Approval diatur Admin.</span>
+        <button id="demoEnterBtn" type="button" class="text-sky-600 font-medium hover:underline">Mode Lokal Offline</button>
       </div>
     </div>
   </main>
 
   <main id="appView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <div id="pendingBanner" class="hidden glass rounded-2xl p-4 border-l-4 border-l-amber-500 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div id="pendingBanner" class="hidden glass rounded-2xl p-4 border-l-4 border-l-amber-500 flex items-center justify-between gap-3">
       <div>
         <p class="text-sm font-semibold text-amber-700 dark:text-amber-400">Akun Menunggu Approval Admin</p>
-        <p class="text-xs text-slate-600 dark:text-zinc-300 mt-0.5">Sinkronisasi cloud aktif setelah disetujui admin.</p>
+        <p class="text-xs text-slate-600 dark:text-zinc-300">Sync cloud aktif setelah status disetujui.</p>
       </div>
-      <button id="refreshApprovalBtn" type="button" class="apple-btn h-9 px-4 rounded-full bg-amber-500 text-white text-xs font-medium shrink-0">Cek Status Akses</button>
+      <button id="refreshApprovalBtn" type="button" class="apple-btn h-9 px-4 rounded-full bg-amber-500 text-white text-xs font-medium">Cek Status</button>
     </div>
 
     <section class="glass rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -147,88 +108,71 @@
         <button data-nav="vendors" class="nav-tab apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Vendors &amp; Rounds</button>
         <button id="adminNavBtn" data-nav="admin" class="nav-tab hidden apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400">Admin Approval</button>
       </div>
-
       <div class="flex flex-wrap items-center gap-2">
         <button id="openBulkPasteBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs sm:text-sm font-medium">Bulk Paste SAP</button>
         <button id="syncSupabaseBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs sm:text-sm font-medium">Sync Cloud</button>
-        <button id="exportExcelBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] hover:bg-[#0062c4] dark:bg-[#0A84FF] text-white text-xs sm:text-sm font-medium">Export .xlsx</button>
+        <button id="exportExcelBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs sm:text-sm font-medium">Export .xlsx</button>
       </div>
     </section>
 
     <section id="tab-input" class="tab-panel space-y-4">
       <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <label class="text-xs font-medium text-slate-500 dark:text-zinc-400">Ronde Aktif:</label>
+          <label class="text-xs font-medium text-slate-500">Ronde Aktif:</label>
           <select id="activeRoundSelect" class="h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm font-medium"></select>
           <button id="quickAddRoundBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl bg-slate-200/80 dark:bg-zinc-800 text-xs font-medium">+ Ronde Baru</button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="addRowBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium">+ Tambah Item</button>
-          <button id="clearRoundBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl text-rose-600 dark:text-rose-400 bg-rose-500/10 text-xs font-medium">Hapus Baris Ronde</button>
+          <button id="clearRoundBtn" type="button" class="apple-btn h-10 px-3.5 rounded-2xl text-rose-600 bg-rose-500/10 text-xs font-medium">Hapus Baris Ronde</button>
         </div>
       </div>
-
       <div class="glass rounded-3xl overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-zinc-400">
-          <span>Blok kolom dari SAP ME2N lalu tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-zinc-800 font-mono">Ctrl+V</kbd>.</span>
+        <div class="px-5 py-3.5 border-b border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-xs text-slate-500">
+          <span>Paste langsung kolom dari SAP ME2N (Ctrl+V).</span>
           <span id="itemCountLabel" class="font-medium text-slate-700 dark:text-zinc-200">0 item</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead id="sapGridHead" class="bg-slate-100/80 dark:bg-zinc-900/80 text-slate-600 dark:text-zinc-300 border-b border-slate-200/70 dark:border-zinc-800"></thead>
+            <thead id="sapGridHead" class="bg-slate-100/80 dark:bg-zinc-900/80 border-b border-slate-200/70 dark:border-zinc-800"></thead>
             <tbody id="sapGridBody" class="divide-y divide-slate-200/60 dark:divide-zinc-800/70"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <section id="tab-preview" class="tab-panel hidden space-y-4">
-      <div class="glass rounded-3xl p-5 sm:p-6 excel-preview overflow-x-auto">
-        <div id="excelPreviewContainer" class="min-w-[820px]"></div>
-      </div>
+    <section id="tab-preview" class="tab-panel hidden glass rounded-3xl p-5 sm:p-6 excel-preview overflow-x-auto">
+      <div id="excelPreviewContainer" class="min-w-[820px]"></div>
     </section>
 
     <section id="tab-vendors" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-5">
       <div class="glass rounded-3xl p-6 space-y-4">
         <h3 class="text-base font-semibold">Daftar Vendor</h3>
         <div class="flex gap-2">
-          <input id="newVendorInput" type="text" placeholder="Nama PT / Vendor baru..." class="flex-1 h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
+          <input id="newVendorInput" type="text" placeholder="Nama PT / Vendor..." class="flex-1 h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
           <button id="addVendorBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-[#0071E3] text-white text-xs sm:text-sm font-medium">Tambah</button>
         </div>
         <ul id="vendorList" class="space-y-2"></ul>
       </div>
-
       <div class="glass rounded-3xl p-6 space-y-4">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold">Ronde Negosiasi (Unlimited)</h3>
-          <span class="text-[11px] text-slate-500 dark:text-zinc-400">1st, 2nd, 3rd, dst.</span>
-        </div>
+        <h3 class="text-base font-semibold">Ronde Negosiasi (Unlimited)</h3>
         <div class="flex gap-2">
           <input id="newRoundInput" type="text" placeholder="Contoh: NEGO 2nd ROUND" class="flex-1 h-10 px-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-sm" />
           <button id="addRoundBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs sm:text-sm font-medium">Tambah Ronde</button>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" data-preset-round="BEFORE NEGO" class="preset-round apple-btn px-3 py-1.5 rounded-full text-xs bg-slate-200/70 dark:bg-zinc-800">+ BEFORE NEGO</button>
-          <button type="button" data-preset-round="NEGO 1st ROUND" class="preset-round apple-btn px-3 py-1.5 rounded-full text-xs bg-slate-200/70 dark:bg-zinc-800">+ 1st Round</button>
-          <button type="button" data-preset-round="NEGO 2nd ROUND" class="preset-round apple-btn px-3 py-1.5 rounded-full text-xs bg-slate-200/70 dark:bg-zinc-800">+ 2nd Round</button>
-          <button type="button" data-preset-round="NEGO 3rd ROUND" class="preset-round apple-btn px-3 py-1.5 rounded-full text-xs bg-slate-200/70 dark:bg-zinc-800">+ 3rd Round</button>
         </div>
         <ul id="roundList" class="space-y-2"></ul>
       </div>
     </section>
 
     <section id="tab-admin" class="tab-panel hidden glass rounded-3xl p-6 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h3 class="text-base font-semibold">Admin Access Approval</h3>
-          <p class="text-xs text-slate-500 dark:text-zinc-400">Setujui atau cabut akses pengguna.</p>
-        </div>
-        <button id="refreshProfilesBtn" type="button" class="apple-btn h-9 px-4 rounded-full glass text-xs font-medium">Refresh Daftar</button>
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Admin Access Approval</h3>
+        <button id="refreshProfilesBtn" type="button" class="apple-btn h-9 px-4 rounded-full glass text-xs font-medium">Refresh</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs sm:text-sm border-collapse">
           <thead>
-            <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400">
+            <tr class="border-b border-slate-200 dark:border-zinc-800 text-slate-500">
               <th class="py-2.5 px-3">Email</th>
               <th class="py-2.5 px-3">Role</th>
               <th class="py-2.5 px-3">Status</th>
@@ -244,8 +188,8 @@
   <div id="bulkPasteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
     <div class="w-full max-w-2xl glass rounded-3xl p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold">Bulk Paste dari SAP ME2N</h3>
-        <button id="closeBulkPasteBtn" type="button" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+        <h3 class="text-base font-semibold">Bulk Paste SAP ME2N</h3>
+        <button id="closeBulkPasteBtn" type="button" class="text-slate-400 text-lg">✕</button>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <select id="bulkRoundSelect" class="h-10 px-3 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm"></select>
@@ -254,7 +198,7 @@
       <textarea id="bulkPasteTextarea" rows="7" placeholder="Item [TAB] QTY [TAB] Harga" class="w-full p-3.5 rounded-2xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 font-mono text-xs"></textarea>
       <div class="flex justify-end gap-2">
         <button id="cancelBulkPasteBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs font-medium">Batal</button>
-        <button id="applyBulkPasteBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs font-medium">Import ke Grid</button>
+        <button id="applyBulkPasteBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs font-medium">Import</button>
       </div>
     </div>
   </div>
@@ -263,7 +207,7 @@
     <div class="w-full max-w-lg glass rounded-3xl p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold">Pengaturan Supabase</h3>
-        <button id="closeSupabaseBtn" type="button" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
+        <button id="closeSupabaseBtn" type="button" class="text-slate-400 text-lg">✕</button>
       </div>
       <div class="space-y-3">
         <div>
@@ -276,7 +220,7 @@
         </div>
       </div>
       <div class="flex justify-between items-center pt-2">
-        <button id="clearSupabaseBtn" type="button" class="text-xs text-rose-600 dark:text-rose-400 hover:underline">Reset Koneksi</button>
+        <button id="clearSupabaseBtn" type="button" class="text-xs text-rose-600 hover:underline">Reset Koneksi</button>
         <div class="flex gap-2">
           <button id="cancelSupabaseBtn" type="button" class="apple-btn h-10 px-4 rounded-full glass text-xs font-medium">Tutup</button>
           <button id="saveSupabaseBtn" type="button" class="apple-btn h-10 px-5 rounded-full bg-[#0071E3] text-white text-xs font-medium">Simpan &amp; Hubungkan</button>
@@ -299,396 +243,237 @@
       STATE: 'csb_state_v1',
       LOCAL_SESSION: 'csb_local_session_v1',
     };
-
-    const DEFAULT_VENDORS = ['PT KARYA USAHA ANEKA TERJAYA', 'PT ASIAPARTS INDOTECH', 'PT MITRA GEMILANG SUKSES'];
+    const DEFAULT_VENDORS = ['PT KARYA USAHA ANEKA TERJAYA', 'PT ASIAPARTS INDOTECH'];
     const DEFAULT_ROUNDS = ['BEFORE NEGO', 'NEGO 1st ROUND'];
     const DEFAULT_ITEMS = [
       { id: crypto.randomUUID(), round: 'BEFORE NEGO', item: 'Cutting Wheels 4" @Lippro', qty: 3, prices: { 'PT ASIAPARTS INDOTECH': 57000 }, remarks: '' },
-      { id: crypto.randomUUID(), round: 'BEFORE NEGO', item: 'Packing Tombo Seal Flange 2 1/2"', qty: 2, prices: { 'PT ASIAPARTS INDOTECH': 10450 }, remarks: '' },
     ];
-
-    let state = {
-      vendors: [...DEFAULT_VENDORS],
-      rounds: [...DEFAULT_ROUNDS],
-      activeRound: DEFAULT_ROUNDS[0],
-      items: [...DEFAULT_ITEMS],
-      authMode: 'login',
-      user: null,
-      profile: null,
-      isLocalDemo: false,
-    };
+    let state = { vendors: [...DEFAULT_VENDORS], rounds: [...DEFAULT_ROUNDS], activeRound: DEFAULT_ROUNDS[0], items: [...DEFAULT_ITEMS], authMode: 'login', user: null, profile: null, isLocalDemo: false };
     let sbClient = null;
 
-    function sanitizeSupabaseUrl(raw) {
-      const trimmed = String(raw || '').trim();
-      if (!trimmed) return '';
-      try {
-        const u = new URL(trimmed);
-        return `${u.protocol}//${u.host}`;
-      } catch {
-        return trimmed.replace(/\/(rest|auth|realtime|storage|functions)\/v1\/?.*$/i, '').replace(/\/+$/, '');
-      }
-    }
-
-    function withTimeout(promise, ms = 4000) {
-      return Promise.race([
-        promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Request timeout')), ms)),
-      ]);
-    }
-
-    function toast(message, type = 'info') {
-      const root = document.getElementById('toastRoot');
+    const sanitizeSupabaseUrl = (raw) => {
+      let s = String(raw || '').trim();
+      const dash = s.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+      if (dash) s = `https://${dash[1]}.supabase.co`;
+      else if (s && !/^https?:\/\//i.test(s)) s = `https://${s}`;
+      try { const u = new URL(s); return `${u.protocol}//${u.host}`; } catch { return ''; }
+    };
+    const withTimeout = (p, ms = 5000) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('Timeout')), ms))]);
+    const toast = (msg, type = 'info') => {
       const el = document.createElement('div');
-      const colors = {
-        info: 'bg-slate-900 text-white dark:bg-zinc-100 dark:text-zinc-900',
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-      };
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-lg animate-apple ${colors[type] || colors.info}`;
-      el.textContent = message;
-      root.appendChild(el);
-      setTimeout(() => el.remove(), 2800);
-    }
-
-    function parseNumberID(val) {
-      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-      const cleaned = String(val ?? '').replace(/rp/gi, '').replace(/\s+/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
-      const num = parseFloat(cleaned);
-      return Number.isFinite(num) ? num : 0;
-    }
-
-    function formatIDR(num) {
-      return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(num || 0));
-    }
-
-    function saveLocalState() {
-      localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify({
-        vendors: state.vendors, rounds: state.rounds, activeRound: state.activeRound, items: state.items,
-      }));
-    }
-
-    function loadLocalState() {
+      const c = { info: 'bg-slate-900 text-white', success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white' };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-medium shadow-lg ${c[type] || c.info}`;
+      el.textContent = msg;
+      document.getElementById('toastRoot').appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    };
+    const parseNumberID = (v) => {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      const n = parseFloat(String(v ?? '').replace(/rp/gi,'').replace(/\s+/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+      return Number.isFinite(n) ? n : 0;
+    };
+    const formatIDR = (n) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
+    const saveLocalState = () => localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify({ vendors: state.vendors, rounds: state.rounds, activeRound: state.activeRound, items: state.items }));
+    const loadLocalState = () => {
       try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.STATE));
-        if (raw && Array.isArray(raw.vendors) && Array.isArray(raw.rounds) && Array.isArray(raw.items)) {
-          state.vendors = raw.vendors.length ? raw.vendors : [...DEFAULT_VENDORS];
-          state.rounds = raw.rounds.length ? raw.rounds : [...DEFAULT_ROUNDS];
-          state.activeRound = state.rounds.includes(raw.activeRound) ? raw.activeRound : state.rounds[0];
-          state.items = raw.items;
-        }
-      } catch (_) {}
-    }
-
-    function applyTheme(dark) {
+        const r = JSON.parse(localStorage.getItem(STORAGE_KEYS.STATE));
+        if (r?.vendors && r?.rounds && r?.items) Object.assign(state, r, { activeRound: r.rounds.includes(r.activeRound) ? r.activeRound : r.rounds[0] });
+      } catch {}
+    };
+    const applyTheme = (dark) => {
       document.documentElement.classList.toggle('dark', dark);
       localStorage.setItem(STORAGE_KEYS.THEME, dark ? 'dark' : 'light');
       document.getElementById('themeIcon').textContent = dark ? '☀️' : '🌙';
       document.getElementById('themeLabel').textContent = dark ? 'Light' : 'Night';
-    }
+    };
 
     function initSupabase() {
       const badge = document.getElementById('syncBadge');
       sbClient = null;
       try {
         const cfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.SB_CFG) || 'null');
-        const cleanUrl = sanitizeSupabaseUrl(cfg?.url);
+        const url = sanitizeSupabaseUrl(cfg?.url);
         const key = String(cfg?.key || '').trim();
-        if (cleanUrl && key && window.supabase?.createClient) {
-          sbClient = window.supabase.createClient(cleanUrl, key);
+        if (url && key && window.supabase?.createClient) {
+          sbClient = window.supabase.createClient(url, key);
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Supabase Ready';
           return;
         }
-      } catch (err) {
-        console.warn('Supabase init fallback:', err);
-      }
+      } catch (e) { console.error(e); }
       badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Local Mode';
     }
 
     async function fetchProfile(user) {
       if (!sbClient || !user) return null;
-      try {
-        const { data } = await withTimeout(
-          sbClient.from('profiles').select('id, email, role, status').eq('id', user.id).maybeSingle(),
-          4000
-        );
-        return data || { id: user.id, email: user.email, role: 'user', status: 'pending' };
-      } catch {
-        return { id: user.id, email: user.email, role: 'user', status: 'pending' };
-      }
+      const { data, error } = await withTimeout(sbClient.from('profiles').select('id, email, role, status').eq('id', user.id).maybeSingle(), 5000);
+      if (error) { console.error(error); toast(`Profil: ${error.message}`, 'error'); }
+      return data || { id: user.id, email: user.email, role: 'user', status: 'pending' };
+    }
+
+    async function loadCloud() {
+      if (!sbClient || !state.user) return;
+      const { data, error } = await sbClient.from('cost_saving_projects').select('vendors, rounds, items').eq('id', 'default-workspace').maybeSingle();
+      if (error) return toast(`Cloud: ${error.message}`, 'error');
+      if (!data?.items || !confirm('Timpa data lokal dengan data cloud?')) return;
+      Object.assign(state, { vendors: data.vendors || state.vendors, rounds: data.rounds || state.rounds, items: data.items, activeRound: (data.rounds && data.rounds[0]) || state.activeRound });
+      saveLocalState();
+      renderAll();
     }
 
     function updateAuthUI() {
-      const hasAccess = Boolean(state.user || state.isLocalDemo);
-      document.getElementById('authView').classList.toggle('hidden', hasAccess);
-      document.getElementById('appView').classList.toggle('hidden', !hasAccess);
-      document.getElementById('authHeaderControls').classList.toggle('hidden', !hasAccess);
-      document.getElementById('authHeaderControls').classList.toggle('flex', hasAccess);
-
+      const ok = Boolean(state.user || state.isLocalDemo);
+      document.getElementById('authView').classList.toggle('hidden', ok);
+      document.getElementById('appView').classList.toggle('hidden', !ok);
+      document.getElementById('authHeaderControls').classList.toggle('hidden', !ok);
+      document.getElementById('authHeaderControls').classList.toggle('flex', ok);
       const isAdmin = state.profile?.role === 'admin';
       const isPending = Boolean(state.user && !state.isLocalDemo && state.profile?.status !== 'approved' && !isAdmin);
       document.getElementById('pendingBanner').classList.toggle('hidden', !isPending);
       document.getElementById('adminNavBtn').classList.toggle('hidden', !isAdmin);
-
-      const pill = document.getElementById('userRolePill');
-      pill.textContent = state.isLocalDemo
-        ? 'LOCAL'
-        : `${(state.profile?.role || 'user').toUpperCase()} · ${(state.profile?.status || 'pending').toUpperCase()}`;
+      document.getElementById('userRolePill').textContent = state.isLocalDemo ? 'LOCAL' : `${(state.profile?.role || 'user').toUpperCase()} · ${(state.profile?.status || 'pending').toUpperCase()}`;
     }
 
     async function checkSession() {
       if (sbClient) {
         try {
-          const { data: { session } } = await withTimeout(sbClient.auth.getSession(), 4000);
+          const { data: { session } } = await withTimeout(sbClient.auth.getSession(), 5000);
           if (session?.user) {
-            state.user = session.user;
-            state.isLocalDemo = false;
+            state.user = session.user; state.isLocalDemo = false;
             state.profile = await fetchProfile(session.user);
-            updateAuthUI();
-            renderAll();
-            return;
+            updateAuthUI(); renderAll(); return;
           }
-        } catch (err) {
-          console.warn('getSession timeout/error:', err);
-        }
+        } catch (e) { console.warn(e); }
       }
       if (localStorage.getItem(STORAGE_KEYS.LOCAL_SESSION) === '1') {
-        state.isLocalDemo = true;
-        state.profile = { role: 'user', status: 'local' };
-        updateAuthUI();
-        renderAll();
-      } else {
-        updateAuthUI();
-      }
+        state.isLocalDemo = true; state.profile = { role: 'user', status: 'local' };
+        updateAuthUI(); renderAll();
+      } else updateAuthUI();
     }
 
     function setAuthMode(mode) {
       state.authMode = mode;
-      const isLogin = mode === 'login';
-      document.getElementById('tabLogin').className = isLogin
-        ? 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm'
-        : 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400';
-      document.getElementById('tabSignup').className = !isLogin
-        ? 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm'
-        : 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-400';
-      document.getElementById('authSubmitBtn').textContent = isLogin ? 'Masuk' : 'Daftar & Request Akses';
+      document.getElementById('tabLogin').className = mode === 'login' ? 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm' : 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600';
+      document.getElementById('tabSignup').className = mode === 'signup' ? 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-zinc-900 shadow-sm' : 'apple-btn py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600';
+      document.getElementById('authSubmitBtn').textContent = mode === 'login' ? 'Masuk' : 'Daftar & Request Akses';
       document.getElementById('authFeedback').classList.add('hidden');
     }
 
     function showAuthFeedback(msg, ok = false) {
       const box = document.getElementById('authFeedback');
       box.textContent = msg;
-      box.className = `text-xs rounded-2xl px-3.5 py-2.5 ${ok ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}`;
+      box.className = `text-xs rounded-2xl px-3.5 py-2.5 ${ok ? 'bg-emerald-500/15 text-emerald-700' : 'bg-rose-500/15 text-rose-700'}`;
       box.classList.remove('hidden');
     }
 
     async function handleAuthSubmit(e) {
       e.preventDefault();
+      if (!sbClient) return showAuthFeedback('Hubungkan Supabase dulu atau klik Mode Lokal Offline.');
       const email = document.getElementById('authEmail').value.trim();
       const password = document.getElementById('authPassword').value;
       const btn = document.getElementById('authSubmitBtn');
-      if (!sbClient) return showAuthFeedback('Hubungkan Supabase terlebih dahulu atau pakai Mode Lokal Offline.');
-
       btn.disabled = true;
       try {
         if (state.authMode === 'login') {
           const { data, error } = await withTimeout(sbClient.auth.signInWithPassword({ email, password }), 8000);
           if (error) return showAuthFeedback(error.message);
-          state.user = data.user;
-          state.isLocalDemo = false;
+          state.user = data.user; state.isLocalDemo = false;
           state.profile = await fetchProfile(data.user);
-          updateAuthUI();
-          renderAll();
+          updateAuthUI(); renderAll(); await loadCloud();
           toast('Berhasil masuk.', 'success');
         } else {
           const { error } = await withTimeout(sbClient.auth.signUp({ email, password }), 8000);
           if (error) return showAuthFeedback(error.message);
-          showAuthFeedback('Registrasi berhasil. Menunggu approval dari Admin.', true);
+          showAuthFeedback('Sign Up berhasil. Cek email (jika aktif) lalu set admin di SQL Editor.', true);
         }
-      } catch (err) {
-        showAuthFeedback(err?.message || 'Gagal menghubungi Supabase Auth.');
-      } finally {
-        btn.disabled = false;
-      }
+      } catch (err) { showAuthFeedback(err.message || 'Gagal auth.'); }
+      finally { btn.disabled = false; }
     }
 
-    function switchTab(tabName) {
-      document.querySelectorAll('.nav-tab').forEach((btn) => {
-        const isAdminBtn = btn.id === 'adminNavBtn';
-        const hiddenAdmin = isAdminBtn && state.profile?.role !== 'admin';
-        const active = btn.dataset.nav === tabName;
-        btn.className = `${isAdminBtn ? '' : ''}nav-tab ${hiddenAdmin ? 'hidden' : ''} apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium ${
-          active ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-slate-600 dark:text-zinc-400'
-        }`;
+    function switchTab(tab) {
+      document.querySelectorAll('.nav-tab').forEach((b) => {
+        const hideAdmin = b.id === 'adminNavBtn' && state.profile?.role !== 'admin';
+        b.className = `nav-tab ${hideAdmin ? 'hidden' : ''} apple-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium ${b.dataset.nav === tab ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-slate-600 dark:text-zinc-400'}`;
       });
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
-      if (tabName === 'preview') renderPreview();
-      if (tabName === 'admin') loadAdminProfiles();
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+      if (tab === 'preview') renderPreview();
+      if (tab === 'admin') loadAdminProfiles();
     }
 
     function renderRoundSelects() {
       ['activeRoundSelect', 'bulkRoundSelect'].forEach((id) => {
-        const sel = document.getElementById(id);
-        sel.innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
+        document.getElementById(id).innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
       });
       document.getElementById('bulkVendorSelect').innerHTML = state.vendors.map((v) => `<option value="${v}">${v}</option>`).join('');
     }
 
     function renderGrid() {
       renderRoundSelects();
-      document.getElementById('sapGridHead').innerHTML = `
-        <tr>
-          <th class="py-3 px-3 w-12 text-center">#</th>
-          <th class="py-3 px-3 min-w-[240px]">ITEM (Short Text)</th>
-          <th class="py-3 px-3 w-24 text-right">QTY</th>
-          ${state.vendors.map((v) => `<th class="py-3 px-3 min-w-[165px] text-right">${v}</th>`).join('')}
-          <th class="py-3 px-3 min-w-[140px]">REMARKS</th>
-          <th class="py-3 px-2 w-12"></th>
-        </tr>`;
-
-      const filtered = state.items.filter((it) => it.round === state.activeRound);
-      document.getElementById('itemCountLabel').textContent = `${filtered.length} item di ${state.activeRound}`;
-
+      document.getElementById('sapGridHead').innerHTML = `<tr><th class="py-3 px-3 w-12 text-center">#</th><th class="py-3 px-3 min-w-[240px]">ITEM</th><th class="py-3 px-3 w-24 text-right">QTY</th>${state.vendors.map((v) => `<th class="py-3 px-3 min-w-[165px] text-right">${v}</th>`).join('')}<th class="py-3 px-3 min-w-[140px]">REMARKS</th><th class="py-3 px-2 w-12"></th></tr>`;
+      const rows = state.items.filter((i) => i.round === state.activeRound);
+      document.getElementById('itemCountLabel').textContent = `${rows.length} item di ${state.activeRound}`;
       const body = document.getElementById('sapGridBody');
-      body.innerHTML = filtered.map((row, idx) => `
-        <tr data-row-id="${row.id}">
-          <td class="py-2 px-3 text-center text-slate-400 font-mono text-xs">${idx + 1}</td>
-          <td class="p-1.5"><input type="text" data-field="item" value="${row.item.replace(/"/g, '&quot;')}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm" /></td>
-          <td class="p-1.5"><input type="text" data-field="qty" value="${row.qty}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm text-right font-mono" /></td>
-          ${state.vendors.map((v) => `<td class="p-1.5"><input type="text" data-vendor="${v.replace(/"/g, '&quot;')}" value="${row.prices?.[v] ? formatIDR(row.prices[v]) : ''}" placeholder="0" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm text-right font-mono" /></td>`).join('')}
-          <td class="p-1.5"><input type="text" data-field="remarks" value="${(row.remarks || '').replace(/"/g, '&quot;')}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-xs sm:text-sm" /></td>
-          <td class="p-1.5 text-center"><button type="button" data-delete-row="${row.id}" class="text-slate-400 hover:text-rose-500 px-1.5 py-1">✕</button></td>
-        </tr>`).join('');
-
-      body.querySelectorAll('input').forEach((input) => {
-        input.addEventListener('change', () => {
-          const row = state.items.find((x) => x.id === input.closest('tr').dataset.rowId);
-          if (!row) return;
-          if (input.dataset.field === 'item') row.item = input.value;
-          if (input.dataset.field === 'qty') row.qty = Math.max(0, parseNumberID(input.value));
-          if (input.dataset.field === 'remarks') row.remarks = input.value;
-          if (input.dataset.vendor) { row.prices = row.prices || {}; row.prices[input.dataset.vendor] = parseNumberID(input.value); }
+      body.innerHTML = rows.map((row, idx) => `<tr data-row-id="${row.id}"><td class="py-2 px-3 text-center font-mono text-xs">${idx + 1}</td><td class="p-1.5"><input data-field="item" value="${row.item.replace(/"/g,'&quot;')}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700" /></td><td class="p-1.5"><input data-field="qty" value="${row.qty}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-right font-mono" /></td>${state.vendors.map((v) => `<td class="p-1.5"><input data-vendor="${v.replace(/"/g,'&quot;')}" value="${row.prices?.[v] ? formatIDR(row.prices[v]) : ''}" placeholder="0" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700 text-right font-mono" /></td>`).join('')}<td class="p-1.5"><input data-field="remarks" value="${(row.remarks||'').replace(/"/g,'&quot;')}" class="grid-cell w-full h-9 px-2.5 rounded-xl bg-white/85 dark:bg-zinc-900/85 border border-slate-200 dark:border-zinc-700" /></td><td class="p-1.5 text-center"><button data-del="${row.id}" class="text-slate-400 hover:text-rose-500">✕</button></td></tr>`).join('');
+      body.querySelectorAll('input').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const r = state.items.find((x) => x.id === inp.closest('tr').dataset.rowId);
+          if (!r) return;
+          if (inp.dataset.field === 'item') r.item = inp.value;
+          if (inp.dataset.field === 'qty') r.qty = Math.max(0, parseNumberID(inp.value));
+          if (inp.dataset.field === 'remarks') r.remarks = inp.value;
+          if (inp.dataset.vendor) { r.prices = r.prices || {}; r.prices[inp.dataset.vendor] = parseNumberID(inp.value); }
           saveLocalState();
-        });
-        input.addEventListener('paste', (e) => {
-          const text = (e.clipboardData || window.clipboardData).getData('text');
-          if (!text || (!text.includes('\n') && !text.includes('\t'))) return;
-          e.preventDefault();
-          const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '');
-          const startIdx = state.items.findIndex((x) => x.id === input.closest('tr').dataset.rowId);
-          lines.forEach((line, offset) => {
-            const cols = line.split('\t');
-            let target = state.items[startIdx + offset];
-            if (!target) { target = { id: crypto.randomUUID(), round: state.activeRound, item: '', qty: 1, prices: {}, remarks: '' }; state.items.push(target); }
-            if (input.dataset.field === 'item') {
-              target.item = cols[0]?.trim() || target.item;
-              if (cols[1] !== undefined) target.qty = parseNumberID(cols[1]);
-              if (cols[2] !== undefined && state.vendors[0]) target.prices[state.vendors[0]] = parseNumberID(cols[2]);
-            } else if (input.dataset.field === 'qty') target.qty = parseNumberID(cols[0]);
-            else if (input.dataset.vendor) { target.prices = target.prices || {}; target.prices[input.dataset.vendor] = parseNumberID(cols[0]); }
-            else if (input.dataset.field === 'remarks') target.remarks = cols[0]?.trim() || '';
-          });
-          saveLocalState();
-          renderGrid();
-          toast(`${lines.length} baris berhasil di-paste.`, 'success');
         });
       });
-
-      body.querySelectorAll('[data-delete-row]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.items = state.items.filter((x) => x.id !== btn.dataset.deleteRow);
-          saveLocalState();
-          renderGrid();
-        });
-      });
+      body.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { state.items = state.items.filter((x) => x.id !== b.dataset.del); saveLocalState(); renderGrid(); }));
     }
 
     function renderPreview() {
-      const uniqueItems = [...new Set(state.items.map((x) => x.item).filter(Boolean))];
-      let html = `<table class="w-full text-xs"><thead><tr class="bg-slate-100 dark:bg-zinc-900 font-semibold"><th class="p-2 w-10">No</th><th class="p-2 text-left">NEGO</th><th class="p-2 text-left">ITEM</th><th class="p-2 text-right w-16">QTY</th>${state.vendors.map((v) => `<th class="p-2 text-right">${v}</th>`).join('')}<th class="p-2 text-left w-28">REMARKS</th></tr></thead><tbody>`;
+      let html = `<table class="w-full text-xs"><thead><tr class="bg-slate-100 dark:bg-zinc-900"><th class="p-2">No</th><th class="p-2 text-left">NEGO</th><th class="p-2 text-left">ITEM</th><th class="p-2 text-right">QTY</th>${state.vendors.map((v) => `<th class="p-2 text-right">${v}</th>`).join('')}<th class="p-2 text-left">REMARKS</th></tr></thead><tbody>`;
       state.rounds.forEach((round, rIdx) => {
-        const rows = state.items.filter((x) => x.round === round);
-        rows.forEach((row, iIdx) => {
+        state.items.filter((x) => x.round === round).forEach((row, iIdx) => {
           html += `<tr><td class="p-1.5 text-center font-mono">${iIdx === 0 ? rIdx + 1 : ''}</td><td class="p-1.5 font-medium">${iIdx === 0 ? round : ''}</td><td class="p-1.5">${row.item}</td><td class="p-1.5 text-right font-mono">${row.qty}</td>${state.vendors.map((v) => `<td class="p-1.5 text-right font-mono">Rp ${formatIDR(row.prices?.[v] || 0)}</td>`).join('')}<td class="p-1.5">${row.remarks || ''}</td></tr>`;
         });
       });
-      html += `</tbody></table><div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">`;
-      uniqueItems.forEach((name, idx) => {
-        const matching = state.items.filter((x) => x.item === name);
-        const latest = matching[matching.length - 1];
-        const allPrices = matching.flatMap((m) => state.vendors.map((v) => m.prices?.[v] || 0).filter((p) => p > 0));
-        const marketRef = allPrices.length ? allPrices.reduce((a, b) => a + b, 0) / allPrices.length : 0;
-        const latestPrices = latest ? state.vendors.map((v) => latest.prices?.[v] || 0).filter((p) => p > 0) : [];
-        const finalNego = latestPrices.length ? Math.min(...latestPrices) : 0;
-        const savings = Math.max(0, marketRef - finalNego);
-        const pct = marketRef > 0 ? ((savings / marketRef) * 100).toFixed(2) : '0.00';
-        html += `<table class="w-full text-xs"><tbody><tr><td class="p-1.5 font-medium w-40">${idx + 1} Market Reference</td><td class="p-1.5 text-right font-mono">Rp ${formatIDR(marketRef)}</td></tr><tr><td class="p-1.5 font-medium">Final Nego</td><td class="p-1.5 text-right font-mono">Rp ${formatIDR(finalNego)}</td></tr><tr><td class="p-1.5 font-medium">Total Cost Savings</td><td class="p-1.5 text-right font-semibold font-mono">Rp ${formatIDR(savings)} (${pct}%)</td></tr></tbody></table>`;
-      });
-      html += `</div>`;
-      document.getElementById('excelPreviewContainer').innerHTML = html;
+      document.getElementById('excelPreviewContainer').innerHTML = html + '</tbody></table>';
     }
 
     function renderVendorsAndRounds() {
-      const vList = document.getElementById('vendorList');
-      vList.innerHTML = state.vendors.map((v, i) => `<li class="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-zinc-900/75 text-xs sm:text-sm"><span class="font-medium">${v}</span>${state.vendors.length > 1 ? `<button data-rm-vendor="${i}" class="text-rose-500 text-xs">Hapus</button>` : ''}</li>`).join('');
-      vList.querySelectorAll('[data-rm-vendor]').forEach((b) => b.addEventListener('click', () => { state.vendors.splice(Number(b.dataset.rmVendor), 1); saveLocalState(); renderAll(); }));
-
-      const rList = document.getElementById('roundList');
-      rList.innerHTML = state.rounds.map((r, i) => `<li class="flex items-center justify-between px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-zinc-900/75 text-xs sm:text-sm"><span class="font-medium">${r}</span>${state.rounds.length > 1 ? `<button data-rm-round="${i}" class="text-rose-500 text-xs">Hapus</button>` : ''}</li>`).join('');
-      rList.querySelectorAll('[data-rm-round]').forEach((b) => b.addEventListener('click', () => {
-        const removed = state.rounds[Number(b.dataset.rmRound)];
-        state.rounds.splice(Number(b.dataset.rmRound), 1);
-        if (state.activeRound === removed) state.activeRound = state.rounds[0];
-        saveLocalState();
-        renderAll();
-      }));
+      document.getElementById('vendorList').innerHTML = state.vendors.map((v, i) => `<li class="flex justify-between px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-zinc-900/75 text-sm"><span>${v}</span>${state.vendors.length > 1 ? `<button data-rmv="${i}" class="text-rose-500 text-xs">Hapus</button>` : ''}</li>`).join('');
+      document.getElementById('roundList').innerHTML = state.rounds.map((r, i) => `<li class="flex justify-between px-3.5 py-2 rounded-2xl bg-white/75 dark:bg-zinc-900/75 text-sm"><span>${r}</span>${state.rounds.length > 1 ? `<button data-rmr="${i}" class="text-rose-500 text-xs">Hapus</button>` : ''}</li>`).join('');
+      document.querySelectorAll('[data-rmv]').forEach((b) => b.addEventListener('click', () => { state.vendors.splice(+b.dataset.rmv, 1); saveLocalState(); renderAll(); }));
+      document.querySelectorAll('[data-rmr]').forEach((b) => b.addEventListener('click', () => { state.rounds.splice(+b.dataset.rmr, 1); state.activeRound = state.rounds[0]; saveLocalState(); renderAll(); }));
     }
 
     async function loadAdminProfiles() {
       const tbody = document.getElementById('adminProfilesBody');
-      if (!sbClient) { tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-slate-500">Hubungkan Supabase dulu.</td></tr>'; return; }
+      if (!sbClient) return (tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center">Hubungkan Supabase dulu.</td></tr>');
       const { data, error } = await sbClient.from('profiles').select('id, email, role, status').order('email');
-      if (error) { tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-500">${error.message}</td></tr>`; return; }
-      tbody.innerHTML = (data || []).map((p) => `<tr><td class="py-2.5 px-3">${p.email}</td><td class="py-2.5 px-3">${p.role}</td><td class="py-2.5 px-3">${p.status}</td><td class="py-2.5 px-3 text-right space-x-2"><button data-approve="${p.id}" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs">Approve</button><button data-revoke="${p.id}" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs">Cabut Akses</button></td></tr>`).join('');
-      tbody.querySelectorAll('[data-approve]').forEach((b) => b.addEventListener('click', async () => { await sbClient.from('profiles').update({ status: 'approved' }).eq('id', b.dataset.approve); toast('Akses disetujui.', 'success'); loadAdminProfiles(); }));
-      tbody.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async () => { await sbClient.from('profiles').update({ status: 'revoked' }).eq('id', b.dataset.revoke); toast('Akses dicabut.', 'info'); loadAdminProfiles(); }));
+      if (error) return (tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-500">${error.message}</td></tr>`);
+      tbody.innerHTML = (data || []).map((p) => `<tr><td class="py-2.5 px-3">${p.email}</td><td class="py-2.5 px-3">${p.role}</td><td class="py-2.5 px-3">${p.status}</td><td class="py-2.5 px-3 text-right space-x-2"><button data-app="${p.id}" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs">Approve</button><button data-rev="${p.id}" class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs">Cabut</button></td></tr>`).join('');
+      tbody.querySelectorAll('[data-app]').forEach((b) => b.addEventListener('click', async () => { await sbClient.from('profiles').update({ status: 'approved' }).eq('id', b.dataset.app); loadAdminProfiles(); }));
+      tbody.querySelectorAll('[data-rev]').forEach((b) => b.addEventListener('click', async () => { await sbClient.from('profiles').update({ status: 'revoked' }).eq('id', b.dataset.rev); loadAdminProfiles(); }));
     }
 
     async function exportExcel() {
       const wb = new ExcelJS.Workbook();
       const ws = wb.addWorksheet('Cost Saving');
-      const headerRow = ws.addRow(['No', 'NEGO', 'ITEM', 'QTY', ...state.vendors, 'REMARKS']);
-      headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      headerRow.eachCell((cell) => {
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
-        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-        cell.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } };
-      });
-      let rowNum = 2;
+      const hdr = ws.addRow(['No', 'NEGO', 'ITEM', 'QTY', ...state.vendors, 'REMARKS']);
+      hdr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      hdr.eachCell((c) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } }; c.alignment = { horizontal: 'center' }; });
       state.rounds.forEach((round, rIdx) => {
-        const rows = state.items.filter((x) => x.round === round);
-        const startRow = rowNum;
-        rows.forEach((row, iIdx) => {
-          const excelRow = ws.addRow([iIdx === 0 ? rIdx + 1 : '', iIdx === 0 ? round : '', row.item, row.qty, ...state.vendors.map((v) => row.prices?.[v] || 0), row.remarks || '']);
-          excelRow.eachCell((cell, colIdx) => {
-            cell.border = { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } };
-            if (colIdx >= 5 && colIdx <= 4 + state.vendors.length) cell.numFmt = '"Rp"#,##0';
-          });
-          rowNum++;
+        state.items.filter((x) => x.round === round).forEach((row, iIdx) => {
+          const er = ws.addRow([iIdx === 0 ? rIdx + 1 : '', iIdx === 0 ? round : '', row.item, row.qty, ...state.vendors.map((v) => row.prices?.[v] || 0), row.remarks || '']);
+          er.eachCell((c, idx) => { if (idx >= 5 && idx <= 4 + state.vendors.length) c.numFmt = '"Rp"#,##0'; });
         });
-        if (rows.length > 1) { ws.mergeCells(startRow, 1, rowNum - 1, 1); ws.mergeCells(startRow, 2, rowNum - 1, 2); }
       });
-      const buffer = await wb.xlsx.writeBuffer();
-      const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      const buf = await wb.xlsx.writeBuffer();
       const a = document.createElement('a');
-      a.href = url;
-      a.download = `Cost_Saving_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+      a.download = `Cost_Saving_${new Date().toISOString().slice(0,10)}.xlsx`;
       a.click();
-      URL.revokeObjectURL(url);
-      toast('File Excel (.xlsx) berhasil diunduh.', 'success');
     }
 
-    function renderAll() { renderGrid(); renderVendorsAndRounds(); renderPreview(); }
+    const renderAll = () => { renderGrid(); renderVendorsAndRounds(); renderPreview(); };
 
     document.addEventListener('DOMContentLoaded', async () => {
       applyTheme(localStorage.getItem(STORAGE_KEYS.THEME) === 'dark');
@@ -699,37 +484,15 @@
       document.getElementById('tabLogin').addEventListener('click', () => setAuthMode('login'));
       document.getElementById('tabSignup').addEventListener('click', () => setAuthMode('signup'));
       document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
-
-      document.getElementById('demoEnterBtn').addEventListener('click', () => {
-        localStorage.setItem(STORAGE_KEYS.LOCAL_SESSION, '1');
-        state.isLocalDemo = true;
-        state.profile = { role: 'user', status: 'local' };
-        updateAuthUI();
-        renderAll();
-      });
-
-      document.getElementById('logoutBtn').addEventListener('click', async () => {
-        try { if (sbClient) await sbClient.auth.signOut(); } catch (_) {}
-        localStorage.removeItem(STORAGE_KEYS.LOCAL_SESSION);
-        state.user = null; state.profile = null; state.isLocalDemo = false;
-        updateAuthUI();
-      });
-
-      document.querySelectorAll('.nav-tab').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.nav)));
+      document.getElementById('demoEnterBtn').addEventListener('click', () => { localStorage.setItem(STORAGE_KEYS.LOCAL_SESSION, '1'); state.isLocalDemo = true; state.profile = { role: 'user', status: 'local' }; updateAuthUI(); renderAll(); });
+      document.getElementById('logoutBtn').addEventListener('click', async () => { try { if (sbClient) await sbClient.auth.signOut(); } catch {} localStorage.removeItem(STORAGE_KEYS.LOCAL_SESSION); state.user = null; state.profile = null; state.isLocalDemo = false; updateAuthUI(); });
+      document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.nav)));
       document.getElementById('activeRoundSelect').addEventListener('change', (e) => { state.activeRound = e.target.value; saveLocalState(); renderGrid(); });
       document.getElementById('addRowBtn').addEventListener('click', () => { state.items.push({ id: crypto.randomUUID(), round: state.activeRound, item: '', qty: 1, prices: {}, remarks: '' }); saveLocalState(); renderGrid(); });
       document.getElementById('clearRoundBtn').addEventListener('click', () => { state.items = state.items.filter((x) => x.round !== state.activeRound); saveLocalState(); renderGrid(); });
-
-      const addRound = (name) => {
-        const clean = (name || '').trim().toUpperCase();
-        if (!clean || state.rounds.includes(clean)) return;
-        state.rounds.push(clean); state.activeRound = clean; saveLocalState(); renderAll();
-        toast(`Ronde "${clean}" ditambahkan.`, 'success');
-      };
-      document.getElementById('quickAddRoundBtn').addEventListener('click', () => addRound(`NEGO ${state.rounds.length}th ROUND`));
-      document.getElementById('addRoundBtn').addEventListener('click', () => { const inp = document.getElementById('newRoundInput'); addRound(inp.value); inp.value = ''; });
-      document.querySelectorAll('.preset-round').forEach((b) => b.addEventListener('click', () => addRound(b.dataset.presetRound)));
-      document.getElementById('addVendorBtn').addEventListener('click', () => { const inp = document.getElementById('newVendorInput'); const name = inp.value.trim().toUpperCase(); if (!name || state.vendors.includes(name)) return; state.vendors.push(name); inp.value = ''; saveLocalState(); renderAll(); });
+      document.getElementById('quickAddRoundBtn').addEventListener('click', () => { const r = `NEGO ${state.rounds.length}th ROUND`; state.rounds.push(r); state.activeRound = r; saveLocalState(); renderAll(); });
+      document.getElementById('addRoundBtn').addEventListener('click', () => { const inp = document.getElementById('newRoundInput'); const r = inp.value.trim().toUpperCase(); if (!r) return; state.rounds.push(r); state.activeRound = r; inp.value = ''; saveLocalState(); renderAll(); });
+      document.getElementById('addVendorBtn').addEventListener('click', () => { const inp = document.getElementById('newVendorInput'); const v = inp.value.trim().toUpperCase(); if (!v) return; state.vendors.push(v); inp.value = ''; saveLocalState(); renderAll(); });
 
       const bulkModal = document.getElementById('bulkPasteModal');
       document.getElementById('openBulkPasteBtn').addEventListener('click', () => { renderRoundSelects(); bulkModal.classList.remove('hidden'); bulkModal.classList.add('flex'); });
@@ -737,16 +500,12 @@
       document.getElementById('closeBulkPasteBtn').addEventListener('click', closeBulk);
       document.getElementById('cancelBulkPasteBtn').addEventListener('click', closeBulk);
       document.getElementById('applyBulkPasteBtn').addEventListener('click', () => {
-        const round = document.getElementById('bulkRoundSelect').value;
-        const vendor = document.getElementById('bulkVendorSelect').value;
-        const lines = document.getElementById('bulkPasteTextarea').value.split(/\r?\n/).filter((l) => l.trim());
-        lines.forEach((line) => {
-          const [item, qty, price] = line.split('\t');
-          state.items.push({ id: crypto.randomUUID(), round, item: (item || '').trim(), qty: Math.max(1, parseNumberID(qty || 1)), prices: { [vendor]: parseNumberID(price || 0) }, remarks: '' });
+        const round = document.getElementById('bulkRoundSelect').value, vendor = document.getElementById('bulkVendorSelect').value;
+        document.getElementById('bulkPasteTextarea').value.split(/\r?\n/).filter((l) => l.trim()).forEach((l) => {
+          const [item, qty, price] = l.split('\t');
+          state.items.push({ id: crypto.randomUUID(), round, item: (item||'').trim(), qty: Math.max(1, parseNumberID(qty||1)), prices: { [vendor]: parseNumberID(price||0) }, remarks: '' });
         });
-        state.activeRound = round; saveLocalState(); renderAll();
-        document.getElementById('bulkPasteTextarea').value = ''; closeBulk();
-        toast(`${lines.length} item diimpor.`, 'success');
+        state.activeRound = round; saveLocalState(); renderAll(); closeBulk();
       });
 
       const sbModal = document.getElementById('supabaseModal');
@@ -760,31 +519,28 @@
       document.getElementById('closeSupabaseBtn').addEventListener('click', closeSb);
       document.getElementById('cancelSupabaseBtn').addEventListener('click', closeSb);
       document.getElementById('saveSupabaseBtn').addEventListener('click', async () => {
-        const cleanUrl = sanitizeSupabaseUrl(document.getElementById('sbUrlInput').value);
+        const url = sanitizeSupabaseUrl(document.getElementById('sbUrlInput').value);
         const key = document.getElementById('sbKeyInput').value.trim();
-        localStorage.setItem(STORAGE_KEYS.SB_CFG, JSON.stringify({ url: cleanUrl, key }));
+        if (!url || !key) return toast('URL dan key wajib diisi.', 'error');
+        try {
+          const res = await withTimeout(fetch(`${url}/auth/v1/health`, { headers: { apikey: key } }), 8000);
+          if (!res.ok) return toast(`Koneksi ditolak (${res.status}). Cek URL/key.`, 'error');
+        } catch (err) { return toast(`Tidak bisa menghubungi server: ${err.message}`, 'error'); }
+        localStorage.setItem(STORAGE_KEYS.SB_CFG, JSON.stringify({ url, key }));
+        localStorage.removeItem(STORAGE_KEYS.LOCAL_SESSION);
+        state.isLocalDemo = false; state.profile = null;
         initSupabase(); closeSb(); await checkSession();
-        toast('Konfigurasi Supabase disimpan.', 'success');
+        toast('Supabase terhubung.', 'success');
       });
-      document.getElementById('clearSupabaseBtn').addEventListener('click', () => {
-        localStorage.removeItem(STORAGE_KEYS.SB_CFG);
-        document.getElementById('sbUrlInput').value = '';
-        document.getElementById('sbKeyInput').value = '';
-        initSupabase();
-        toast('Konfigurasi Supabase direset.', 'info');
-      });
+      document.getElementById('clearSupabaseBtn').addEventListener('click', () => { localStorage.removeItem(STORAGE_KEYS.SB_CFG); initSupabase(); toast('Koneksi direset.', 'info'); });
 
       document.getElementById('syncSupabaseBtn').addEventListener('click', async () => {
-        if (!sbClient || !state.user) return toast('Login Supabase terlebih dahulu untuk sync cloud.', 'info');
-        const { error } = await sbClient.from('cost_saving_projects').upsert({ id: 'default-workspace', title: 'Cost Saving Workspace', vendors: state.vendors, rounds: state.rounds, updated_at: new Date().toISOString() });
-        toast(error ? error.message : 'Data tersinkronisasi.', error ? 'error' : 'success');
+        if (!sbClient || !state.user) return toast('Login Supabase dulu.', 'info');
+        const { error } = await sbClient.from('cost_saving_projects').upsert({ id: 'default-workspace', title: 'Cost Saving Workspace', vendors: state.vendors, rounds: state.rounds, items: state.items, updated_at: new Date().toISOString() });
+        toast(error ? error.message : 'Data tersimpan ke cloud.', error ? 'error' : 'success');
       });
 
-      document.getElementById('refreshApprovalBtn').addEventListener('click', async () => {
-        state.profile = await fetchProfile(state.user);
-        updateAuthUI();
-        toast(`Status: ${state.profile?.status || 'pending'}.`, 'info');
-      });
+      document.getElementById('refreshApprovalBtn').addEventListener('click', async () => { state.profile = await fetchProfile(state.user); updateAuthUI(); });
       document.getElementById('refreshProfilesBtn').addEventListener('click', loadAdminProfiles);
       document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
 
