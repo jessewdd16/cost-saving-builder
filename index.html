@@ -30,11 +30,29 @@
     .apple-btn:active {
       transform: scale(0.97);
     }
+    .excel-preview table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    .excel-preview th,
+    .excel-preview td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      font-size: 12px;
+      vertical-align: middle;
+    }
+    .dark .excel-preview th,
+    .dark .excel-preview td {
+      border-color: #3f3f46;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased">
   <!-- Toast Root -->
   <div id="toastRoot" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Datalist for manual vendor typing with suggestions -->
+  <datalist id="vendorSuggestions"></datalist>
 
   <!-- Top Header -->
   <header class="sticky top-0 z-30 glass bg-white/80 dark:bg-zinc-900/80 border-b border-slate-200/80 dark:border-zinc-800">
@@ -109,8 +127,8 @@
         <button id="syncCloudBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-medium">
           Sync Cloud
         </button>
-        <button id="exportCsvBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-sky-600 text-white text-xs sm:text-sm font-medium">
-          Export CSV
+        <button id="exportExcelBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-sky-600 text-white text-xs sm:text-sm font-medium">
+          Export Excel
         </button>
       </div>
       <div class="text-xs text-slate-500 dark:text-zinc-400">
@@ -149,7 +167,7 @@
               <tr class="border-b border-slate-200 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-900">
                 <th class="py-3 px-3 w-12">#</th>
                 <th class="py-3 px-3 min-w-[240px]">ITEM (SHORT TEXT)</th>
-                <th class="py-3 px-3 min-w-[190px]">VENDOR</th>
+                <th class="py-3 px-3 min-w-[220px]">VENDOR (KETIK MANUAL)</th>
                 <th class="py-3 px-3 w-28">QTY</th>
                 <th class="py-3 px-3 w-40">HARGA SATUAN</th>
                 <th class="py-3 px-3 w-40 text-right">SUBTOTAL</th>
@@ -163,24 +181,36 @@
     </section>
 
     <!-- TAB 2: PREVIEW EXCEL -->
-    <section id="tab-preview" class="tab-panel hidden space-y-4">
-      <div class="glass rounded-3xl p-4 sm:p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800">
-        <div class="flex items-center justify-between mb-3">
-          <h2 class="font-semibold text-sm sm:text-base">Comparison Matrix (Item × Vendor × Ronde)</h2>
-          <span class="text-xs text-slate-500">Otomatis tersinkron dengan grid</span>
+    <section id="tab-preview" class="tab-panel hidden space-y-5">
+      <div class="glass rounded-3xl p-4 sm:p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-semibold text-sm sm:text-base">Cost Saving View (Preview Excel)</h2>
+            <p class="text-xs text-slate-500">Format matrix per ronde &amp; vendor — langsung sama saat di-Export Excel.</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-500">
+            <label for="marketRefInput" class="font-medium">Market Ref (opsional):</label>
+            <input id="marketRefInput" type="number" min="0" step="any" placeholder="Auto (max harga)" class="w-36 h-9 px-2.5 rounded-xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700" />
+          </div>
         </div>
-        <div class="overflow-x-auto">
-          <table id="previewMatrixTable" class="w-full text-left border-collapse text-xs"></table>
-        </div>
+        <div id="previewMatrixWrap" class="excel-preview overflow-x-auto"></div>
+      </div>
+
+      <div class="glass rounded-3xl p-4 sm:p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+        <h3 class="font-semibold text-sm sm:text-base">Ringkasan Cost Saving per Item</h3>
+        <div id="previewSummaryWrap" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
     </section>
 
     <!-- TAB 3: VENDORS & ROUNDS -->
     <section id="tab-vendors" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
-        <h2 class="font-semibold text-sm sm:text-base">Daftar Vendor</h2>
+        <div class="flex items-center justify-between">
+          <h2 class="font-semibold text-sm sm:text-base">Daftar Vendor</h2>
+          <span class="text-[11px] text-slate-500">Bisa hapus vendor jika salah</span>
+        </div>
         <div class="flex gap-2">
-          <input id="newVendorInput" type="text" placeholder="Contoh: PT SUMBER MAKMUR" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <input id="newVendorInput" type="text" placeholder="Ketik nama vendor baru, contoh: PT MITRA GEMILANG SUKSES" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
           <button id="addVendorBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
             Tambah
           </button>
@@ -202,12 +232,11 @@
 
     <!-- TAB 4: ADMIN APPROVAL (KHUSUS ADMIN) -->
     <section id="tab-admin" class="tab-panel hidden space-y-4">
-      <!-- Admin Settings: Logo Perusahaan & Supabase Config -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
           <div>
             <h2 class="font-semibold text-sm sm:text-base">Logo Perusahaan (Admin Only)</h2>
-            <p class="text-xs text-slate-500">Upload logo PNG/JPG/SVG (maks. 2 MB) untuk ditampilkan di header aplikasi.</p>
+            <p class="text-xs text-slate-500">Upload logo PNG/JPG/WEBP/SVG (maks. 2 MB) untuk ditampilkan di header aplikasi.</p>
           </div>
           <div class="flex items-center gap-3">
             <div class="w-16 h-16 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white flex items-center justify-center overflow-hidden shrink-0">
@@ -241,7 +270,6 @@
         </div>
       </div>
 
-      <!-- Admin User Management -->
       <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -269,7 +297,7 @@
     </section>
   </main>
 
-  <!-- Modal: Bulk Paste SAP ME2N (3 Kolom Terpisah) -->
+  <!-- Modal: Bulk Paste SAP ME2N (3 Kolom Terpisah + Vendor Manual) -->
   <div id="bulkPasteModal" class="hidden fixed inset-0 z-50 bg-black/50 glass flex items-center justify-center p-4">
     <div class="w-full max-w-4xl rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
@@ -282,7 +310,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <select id="pasteRoundSelect" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm"></select>
-        <select id="pasteVendorSelect" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm"></select>
+        <input id="pasteVendorInput" list="vendorSuggestions" type="text" placeholder="Ketik nama vendor (contoh: PT KARYA USAHA ANEKA TERJAYA)" class="h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -335,7 +363,6 @@
     const COMPANY_LOGO_KEY = 'csb_company_logo_v1';
     const ADMIN_FALLBACK_EMAIL = 'jessewidodo.whatsapp@gmail.com';
 
-    // Default Supabase config (bisa diperbarui admin di tab Admin Approval)
     const DEFAULT_SB_URL = 'https://gnyjdhbenowedzsupake.supabase.co';
     const DEFAULT_SB_ANON_KEY = '';
 
@@ -345,9 +372,9 @@
 
     const state = {
       projectId: 'default-project',
-      rounds: ['BEFORE NEGO', '1ST ROUND'],
+      rounds: ['BEFORE NEGO', 'NEGO 1ST ROUND'],
       activeRound: 'BEFORE NEGO',
-      vendors: ['PT KARYA USAHA ANEKA TERJAYA'],
+      vendors: ['PT KARYA USAHA ANEKA TERJAYA', 'PT ASIAPARTS INDOTECH', 'PT MITRA GEMILANG SUKSES'],
       items: [],
       companyLogo: '',
       user: null,
@@ -367,8 +394,20 @@
       setTimeout(() => el.remove(), 3500);
     }
 
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatNumId(n) {
+      return (Number(n) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+    }
+
     function formatRp(n) {
-      return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+      return 'Rp ' + formatNumId(n);
     }
 
     function parseNumberId(raw) {
@@ -383,6 +422,15 @@
       if (/^\d{1,3}(\.\d{3})+$/.test(cleaned)) return Number(cleaned.replace(/\./g, '')) || 0;
       if (/^\d{1,3}(,\d{3})+$/.test(cleaned)) return Number(cleaned.replace(/,/g, '')) || 0;
       return Number(cleaned.replace(',', '.')) || 0;
+    }
+
+    function ensureVendorRegistered(vendorName) {
+      const clean = String(vendorName || '').trim().toUpperCase();
+      if (!clean) return '';
+      if (!state.vendors.includes(clean)) {
+        state.vendors.push(clean);
+      }
+      return clean;
     }
 
     function saveLocalState() {
@@ -464,9 +512,7 @@
         banner.classList.add('hidden');
         openAuthBtn.classList.remove('hidden');
         logoutBtn.classList.add('hidden');
-
-        const activeAdminPanel = !document.getElementById('tab-admin').classList.contains('hidden');
-        if (activeAdminPanel) {
+        if (!document.getElementById('tab-admin').classList.contains('hidden')) {
           document.querySelector('[data-tab="input"]').click();
         }
         return;
@@ -555,7 +601,7 @@
       clearTimeout(undoRoundTimer);
       const el = document.createElement('div');
       el.className = 'pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg';
-      el.innerHTML = `<span>Ronde <b>${roundName}</b> ditambah.</span><button type="button" class="underline text-sky-300 font-semibold">Cancel</button>`;
+      el.innerHTML = `<span>Ronde <b>${escapeHtml(roundName)}</b> ditambah.</span><button type="button" class="underline text-sky-300 font-semibold">Cancel</button>`;
       el.querySelector('button').addEventListener('click', () => {
         el.remove();
         cancelLastAddedRound();
@@ -570,13 +616,18 @@
 
     function renderSelects() {
       const roundSel = document.getElementById('activeRoundSelect');
-      roundSel.innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
+      roundSel.innerHTML = state.rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
 
       const pasteRoundSel = document.getElementById('pasteRoundSelect');
-      pasteRoundSel.innerHTML = state.rounds.map((r) => `<option value="${r}" ${r === state.activeRound ? 'selected' : ''}>${r}</option>`).join('');
+      pasteRoundSel.innerHTML = state.rounds.map((r) => `<option value="${escapeHtml(r)}" ${r === state.activeRound ? 'selected' : ''}>${escapeHtml(r)}</option>`).join('');
 
-      const pasteVendorSel = document.getElementById('pasteVendorSelect');
-      pasteVendorSel.innerHTML = state.vendors.map((v) => `<option value="${v}">${v}</option>`).join('');
+      const dl = document.getElementById('vendorSuggestions');
+      dl.innerHTML = state.vendors.map((v) => `<option value="${escapeHtml(v)}"></option>`).join('');
+
+      const pasteVendorInput = document.getElementById('pasteVendorInput');
+      if (pasteVendorInput && !pasteVendorInput.value) {
+        pasteVendorInput.value = state.vendors[0] || '';
+      }
     }
 
     function renderGrid() {
@@ -589,18 +640,17 @@
       tbody.innerHTML = roundItems.map(({ it, idx }, i) => {
         const sub = (Number(it.qty) || 0) * (Number(it.price) || 0);
         activeTotal += sub;
-        const vendorOpts = state.vendors.map((v) => `<option value="${v}" ${v === it.vendor ? 'selected' : ''}>${v}</option>`).join('');
         return `
           <tr>
             <td class="py-2 px-3 text-slate-400">${i + 1}</td>
-            <td class="py-2 px-3"><input data-idx="${idx}" data-field="item" value="${(it.item || '').replace(/"/g, '&quot;')}" class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
-            <td class="py-2 px-3"><select data-idx="${idx}" data-field="vendor" class="w-full h-9 px-2 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700">${vendorOpts}</select></td>
+            <td class="py-2 px-3"><input data-idx="${idx}" data-field="item" value="${escapeHtml(it.item || '')}" placeholder="Ketik nama item..." class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
+            <td class="py-2 px-3"><input list="vendorSuggestions" data-idx="${idx}" data-field="vendor" value="${escapeHtml(it.vendor || '')}" placeholder="Ketik vendor..." class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
             <td class="py-2 px-3"><input type="number" min="0" step="any" data-idx="${idx}" data-field="qty" value="${it.qty ?? 1}" class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
             <td class="py-2 px-3"><input type="number" min="0" step="any" data-idx="${idx}" data-field="price" value="${it.price ?? 0}" class="w-full h-9 px-2.5 rounded-xl bg-white/80 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-700" /></td>
             <td class="py-2 px-3 text-right font-medium">${formatRp(sub)}</td>
             <td class="py-2 px-3 text-center"><button data-del-row="${idx}" class="text-rose-500 hover:underline text-xs">Hapus</button></td>
           </tr>`;
-      }).join('') || `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada item di ronde ${state.activeRound}. Klik "+ Tambah Baris" atau "Bulk Paste SAP".</td></tr>`;
+      }).join('') || `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada item di ronde ${escapeHtml(state.activeRound)}. Klik "+ Tambah Baris" atau "Bulk Paste SAP".</td></tr>`;
 
       document.getElementById('totalItemsCount').textContent = String(state.items.length);
       document.getElementById('activeRoundTotal').textContent = formatRp(activeTotal);
@@ -609,7 +659,16 @@
         el.addEventListener('change', () => {
           const idx = Number(el.dataset.idx);
           const field = el.dataset.field;
-          state.items[idx][field] = (field === 'qty' || field === 'price') ? (Number(el.value) || 0) : el.value;
+          if (field === 'qty' || field === 'price') {
+            state.items[idx][field] = Number(el.value) || 0;
+          } else if (field === 'vendor') {
+            const cleanVendor = ensureVendorRegistered(el.value) || 'VENDOR';
+            state.items[idx].vendor = cleanVendor;
+            renderSelects();
+            renderVendorsAndRounds();
+          } else {
+            state.items[idx][field] = el.value;
+          }
           saveLocalState();
           renderGrid();
           renderPreview();
@@ -625,43 +684,242 @@
       });
     }
 
+    function getActiveVendorsForReport() {
+      const fromItems = state.items.map((i) => String(i.vendor || '').trim().toUpperCase()).filter(Boolean);
+      const merged = [...new Set([...state.vendors, ...fromItems])];
+      return merged.length ? merged : ['VENDOR'];
+    }
+
+    function buildCostSavingReportData() {
+      const vendors = getActiveVendorsForReport();
+      const rounds = state.rounds.length ? state.rounds : ['BEFORE NEGO'];
+      const items = [...new Set(state.items.map((i) => String(i.item || '').trim()).filter(Boolean))];
+      const customMarketRef = Number(document.getElementById('marketRefInput')?.value || 0);
+
+      const roundBlocks = rounds.map((round, rIdx) => {
+        const rows = items.map((itemName) => {
+          const matching = state.items.filter((i) => i.round === round && String(i.item || '').trim() === itemName);
+          const qty = matching.length ? (Number(matching[0].qty) || 1) : 1;
+          const vendorPrices = {};
+          vendors.forEach((v) => {
+            const found = matching.filter((m) => String(m.vendor || '').trim().toUpperCase() === v);
+            vendorPrices[v] = found.length ? (Number(found[0].price) || 0) : null;
+          });
+          return { itemName, qty, vendorPrices };
+        });
+        return { roundNo: rIdx + 1, round, rows };
+      });
+
+      const itemSummaries = items.map((itemName, idx) => {
+        const allForItem = state.items.filter((i) => String(i.item || '').trim() === itemName);
+        const prices = allForItem.map((i) => Number(i.price) || 0).filter((p) => p > 0);
+        const marketRef = customMarketRef > 0 ? customMarketRef : (prices.length ? Math.max(...prices) : 0);
+        const finalNego = prices.length ? Math.min(...prices) : 0;
+        const savingsI = Math.max(0, marketRef - finalNego);
+        const savingsPct = marketRef > 0 ? (savingsI / marketRef) * 100 : 0;
+
+        let awardedVendor = '-';
+        let minVal = Infinity;
+        allForItem.forEach((i) => {
+          const p = Number(i.price) || 0;
+          if (p > 0 && p < minVal) {
+            minVal = p;
+            awardedVendor = String(i.vendor || '-').toUpperCase();
+          }
+        });
+
+        return {
+          no: idx + 1,
+          itemName,
+          marketRef,
+          finalNego,
+          savingsI,
+          savingsPct,
+          awardedVendor,
+          savingsII: 0,
+          totalCostSavings: savingsI
+        };
+      });
+
+      return { vendors, rounds, items, roundBlocks, itemSummaries };
+    }
+
+    function buildExcelHtmlTable(data) {
+      const { vendors, roundBlocks, itemSummaries } = data;
+      const vendorHeaders = vendors.map((v) => `<th colspan="2" style="background:#d9e1f2;font-weight:700;text-align:center;">${escapeHtml(v)}</th>`).join('');
+      const vendorSubHeaders = vendors.map(() => `<th style="background:#eef2f9;width:36px;text-align:center;"></th><th style="background:#eef2f9;text-align:center;">HARGA</th>`).join('');
+
+      let bodyHtml = '';
+      roundBlocks.forEach((blk) => {
+        blk.rows.forEach((row, i) => {
+          const isFirst = i === 0;
+          const cells = vendors.map((v) => {
+            const val = row.vendorPrices[v];
+            return val === null
+              ? `<td style="text-align:center;">Rp</td><td style="text-align:right;color:#94a3b8;">-</td>`
+              : `<td style="text-align:center;">Rp</td><td style="text-align:right;">${formatNumId(val)}</td>`;
+          }).join('');
+          bodyHtml += `
+            <tr>
+              <td style="text-align:center;font-weight:600;">${isFirst ? blk.roundNo : ''}</td>
+              <td style="font-weight:600;">${isFirst ? escapeHtml(blk.round) : ''}</td>
+              <td>${escapeHtml(row.itemName)}</td>
+              <td style="text-align:center;">${formatNumId(row.qty)}</td>
+              ${cells}
+              <td></td>
+            </tr>`;
+        });
+      });
+
+      const summaryHtml = itemSummaries.map((s) => `
+        <table style="border-collapse:collapse;margin-top:14px;width:360px;">
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;width:24px;">${s.no}</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Market Reference</td><td style="border:1px solid #94a3b8;padding:4px 8px;width:34px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.marketRef)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Final Nego</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.finalNego)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Savings I</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.savingsI)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2" style="text-align:right;">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Awarded Vendor</td><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2">${escapeHtml(s.awardedVendor)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;"></td><td style="border:1px solid #94a3b8;padding:4px 8px;">Savings II</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:center;">-</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2"></td><td style="border:1px solid #94a3b8;padding:4px 8px;" rowspan="2">Total Cost Savings</td><td style="border:1px solid #94a3b8;padding:4px 8px;">Rp</td><td style="border:1px solid #94a3b8;padding:4px 8px;text-align:right;">${formatNumId(s.totalCostSavings)}</td></tr>
+          <tr><td style="border:1px solid #94a3b8;padding:4px 8px;" colspan="2" style="text-align:right;">${s.savingsPct.toFixed(2).replace('.', ',')}%</td></tr>
+        </table>
+      `).join('');
+
+      return `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8" /></head>
+        <body>
+          <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:11pt;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="background:#d9e1f2;width:36px;">No</th>
+                <th rowspan="2" style="background:#d9e1f2;min-width:140px;">NEGO</th>
+                <th style="background:#d9e1f2;min-width:240px;">ITEM</th>
+                <th style="background:#d9e1f2;width:60px;">QTY</th>
+                ${vendorHeaders}
+                <th rowspan="2" style="background:#d9e1f2;min-width:110px;">REMARKS</th>
+              </tr>
+              <tr>
+                <th style="background:#eef2f9;"></th>
+                <th style="background:#eef2f9;"></th>
+                ${vendorSubHeaders}
+              </tr>
+            </thead>
+            <tbody>${bodyHtml}</tbody>
+          </table>
+          ${summaryHtml}
+        </body>
+        </html>`;
+    }
+
     function renderPreview() {
-      const table = document.getElementById('previewMatrixTable');
-      const uniqueItems = [...new Set(state.items.map((i) => i.item).filter(Boolean))];
-      if (!uniqueItems.length) {
-        table.innerHTML = '<tr><td class="py-6 text-center text-slate-400">Belum ada data untuk preview.</td></tr>';
+      const wrap = document.getElementById('previewMatrixWrap');
+      const summaryWrap = document.getElementById('previewSummaryWrap');
+      const data = buildCostSavingReportData();
+
+      if (!data.items.length) {
+        wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Belum ada data item untuk preview.</div>';
+        summaryWrap.innerHTML = '';
         return;
       }
-      const cols = [];
-      state.vendors.forEach((v) => state.rounds.forEach((r) => cols.push({ v, r })));
 
-      const head = `<thead><tr class="border-b border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900">
-        <th class="py-2.5 px-3 sticky left-0 bg-slate-50 dark:bg-zinc-900">ITEM</th>
-        ${cols.map((c) => `<th class="py-2.5 px-3 whitespace-nowrap">${c.v}<br><span class="text-[10px] text-sky-600">${c.r}</span></th>`).join('')}
-      </tr></thead>`;
+      const vendorHeaders = data.vendors.map((v) => `<th colspan="2" class="bg-slate-100 dark:bg-zinc-800 text-center font-semibold">${escapeHtml(v)}</th>`).join('');
+      const vendorSub = data.vendors.map(() => `<th class="bg-slate-50 dark:bg-zinc-900 w-9 text-center text-[10px]"></th><th class="bg-slate-50 dark:bg-zinc-900 text-center text-[10px]">HARGA</th>`).join('');
 
-      const body = `<tbody>${uniqueItems.map((name) => `
-        <tr class="border-b border-slate-100 dark:border-zinc-800/60">
-          <td class="py-2 px-3 font-medium sticky left-0 bg-white dark:bg-zinc-900">${name}</td>
-          ${cols.map((c) => {
-            const found = state.items.filter((i) => i.item === name && i.vendor === c.v && i.round === c.r);
-            const total = found.reduce((acc, x) => acc + (Number(x.qty) || 0) * (Number(x.price) || 0), 0);
-            return `<td class="py-2 px-3 whitespace-nowrap">${total ? formatRp(total) : '-'}</td>`;
-          }).join('')}
-        </tr>`).join('')}</tbody>`;
+      let rowsHtml = '';
+      data.roundBlocks.forEach((blk) => {
+        blk.rows.forEach((row, i) => {
+          const isFirst = i === 0;
+          const vCells = data.vendors.map((v) => {
+            const val = row.vendorPrices[v];
+            if (val === null) {
+              return `<td class="text-center text-slate-400">Rp</td><td class="text-right text-slate-400">-</td>`;
+            }
+            return `<td class="text-center font-medium">Rp</td><td class="text-right font-medium">${formatNumId(val)}</td>`;
+          }).join('');
+          rowsHtml += `
+            <tr>
+              <td class="text-center font-semibold">${isFirst ? blk.roundNo : ''}</td>
+              <td class="font-semibold whitespace-nowrap">${isFirst ? escapeHtml(blk.round) : ''}</td>
+              <td class="font-medium">${escapeHtml(row.itemName)}</td>
+              <td class="text-center">${formatNumId(row.qty)}</td>
+              ${vCells}
+              <td></td>
+            </tr>`;
+        });
+      });
 
-      table.innerHTML = head + body;
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" class="bg-slate-100 dark:bg-zinc-800 w-10 text-center">No</th>
+              <th rowspan="2" class="bg-slate-100 dark:bg-zinc-800 min-w-[130px]">NEGO</th>
+              <th class="bg-slate-100 dark:bg-zinc-800 min-w-[220px]">ITEM</th>
+              <th class="bg-slate-100 dark:bg-zinc-800 w-16 text-center">QTY</th>
+              ${vendorHeaders}
+              <th rowspan="2" class="bg-slate-100 dark:bg-zinc-800 min-w-[100px]">REMARKS</th>
+            </tr>
+            <tr>
+              <th class="bg-slate-50 dark:bg-zinc-900"></th>
+              <th class="bg-slate-50 dark:bg-zinc-900"></th>
+              ${vendorSub}
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>`;
+
+      summaryWrap.innerHTML = data.itemSummaries.map((s) => `
+        <div class="rounded-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden text-xs">
+          <div class="px-3 py-2 bg-slate-100 dark:bg-zinc-800 font-semibold flex items-center justify-between gap-2">
+            <span class="truncate">${s.no}. ${escapeHtml(s.itemName)}</span>
+            <span class="text-emerald-600 dark:text-emerald-400 shrink-0">${s.savingsPct.toFixed(2).replace('.', ',')}%</span>
+          </div>
+          <div class="divide-y divide-slate-200/70 dark:divide-zinc-800/70">
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Market Reference</span><span class="font-medium">${formatRp(s.marketRef)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Final Nego</span><span class="font-medium">${formatRp(s.finalNego)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Savings I</span><span class="font-semibold text-emerald-600">${formatRp(s.savingsI)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Awarded Vendor</span><span class="font-medium truncate max-w-[190px]">${escapeHtml(s.awardedVendor)}</span></div>
+            <div class="flex justify-between px-3 py-1.5"><span class="text-slate-500">Savings II</span><span>-</span></div>
+            <div class="flex justify-between px-3 py-1.5 bg-slate-50/70 dark:bg-zinc-900/70 font-semibold"><span>Total Cost Savings</span><span>${formatRp(s.totalCostSavings)}</span></div>
+          </div>
+        </div>
+      `).join('');
     }
 
     function renderVendorsAndRounds() {
-      document.getElementById('vendorList').innerHTML = state.vendors.map((v) => `
-        <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
-          <span>${v}</span>
-        </li>`).join('');
+      const vendorUl = document.getElementById('vendorList');
+      vendorUl.innerHTML = state.vendors.map((v, idx) => `
+        <li class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
+          <span class="truncate font-medium">${escapeHtml(v)}</span>
+          <button data-del-vendor="${idx}" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-medium hover:bg-rose-600/25 shrink-0">
+            Hapus
+          </button>
+        </li>`).join('') || '<li class="text-slate-400 text-xs">Belum ada vendor.</li>';
+
+      vendorUl.querySelectorAll('[data-del-vendor]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.delVendor);
+          const vendorName = state.vendors[idx];
+          const usedCount = state.items.filter((i) => String(i.vendor || '').toUpperCase() === vendorName).length;
+          const msg = usedCount > 0
+            ? `Hapus vendor "${vendorName}"? Ada ${usedCount} item yang memakai vendor ini (akan dikosongkan).`
+            : `Hapus vendor "${vendorName}"?`;
+          if (!confirm(msg)) return;
+          state.vendors.splice(idx, 1);
+          if (usedCount > 0) {
+            state.items.forEach((i) => {
+              if (String(i.vendor || '').toUpperCase() === vendorName) i.vendor = '';
+            });
+          }
+          saveLocalState();
+          renderAll();
+          toast(`Vendor "${vendorName}" dihapus.`, 'info');
+        });
+      });
 
       document.getElementById('roundList').innerHTML = state.rounds.map((r) => `
         <li class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-100/80 dark:bg-zinc-800/70">
-          <span>${r} ${r === state.activeRound ? '<span class="text-xs text-sky-600 font-semibold">(Aktif)</span>' : ''}</span>
+          <span>${escapeHtml(r)} ${r === state.activeRound ? '<span class="text-xs text-sky-600 font-semibold">(Aktif)</span>' : ''}</span>
         </li>`).join('');
     }
 
@@ -686,7 +944,7 @@
       }
       const { data, error } = await sbClient.from('profiles').select('id, email, role, status').order('email');
       if (error) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-500">${error.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-rose-500">${escapeHtml(error.message)}</td></tr>`;
         return;
       }
       const currentUserId = state.user?.id;
@@ -694,7 +952,7 @@
         const isSelf = p.id === currentUserId;
         return `
           <tr>
-            <td class="py-2.5 px-3 font-medium">${p.email || '-'} ${isSelf ? '<span class="text-[10px] text-sky-500">(Anda)</span>' : ''}</td>
+            <td class="py-2.5 px-3 font-medium">${escapeHtml(p.email || '-')} ${isSelf ? '<span class="text-[10px] text-sky-500">(Anda)</span>' : ''}</td>
             <td class="py-2.5 px-3">
               <select data-role-id="${p.id}" ${isSelf ? 'disabled' : ''} class="h-8 px-2 rounded-lg bg-white/80 dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs">
                 <option value="user" ${p.role === 'user' ? 'selected' : ''}>user</option>
@@ -706,7 +964,7 @@
                 p.status === 'approved' ? 'bg-emerald-500/15 text-emerald-600' :
                 p.status === 'revoked' ? 'bg-rose-500/15 text-rose-600' :
                 'bg-amber-500/15 text-amber-600'
-              }">${p.status}</span>
+              }">${escapeHtml(p.status)}</span>
             </td>
             <td class="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
               <button data-set-status="${p.id}:approved" class="px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs">Approve</button>
@@ -778,9 +1036,12 @@
           b.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-zinc-800';
         });
         btn.className = 'tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-900 text-white dark:bg-white dark:text-zinc-900';
+        if (tab === 'preview') renderPreview();
         if (tab === 'admin') loadAdminProfiles();
       });
     });
+
+    document.getElementById('marketRefInput').addEventListener('input', renderPreview);
 
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       document.documentElement.classList.toggle('dark');
@@ -798,7 +1059,7 @@
     document.getElementById('cancelLastRoundBtn').addEventListener('click', cancelLastAddedRound);
 
     document.getElementById('addItemRowBtn').addEventListener('click', () => {
-      state.items.push({ round: state.activeRound, vendor: state.vendors[0] || 'VENDOR', item: '', qty: 1, price: 0 });
+      state.items.push({ round: state.activeRound, vendor: state.vendors[0] || '', item: '', qty: 1, price: 0 });
       saveLocalState();
       renderGrid();
     });
@@ -811,12 +1072,12 @@
     });
 
     document.getElementById('addVendorBtn').addEventListener('click', () => {
-      const v = document.getElementById('newVendorInput').value.trim().toUpperCase();
+      const v = ensureVendorRegistered(document.getElementById('newVendorInput').value);
       if (!v) return;
-      if (!state.vendors.includes(v)) state.vendors.push(v);
       document.getElementById('newVendorInput').value = '';
       saveLocalState();
       renderAll();
+      toast(`Vendor "${v}" ditambahkan.`, 'success');
     });
 
     document.getElementById('addRoundBtn').addEventListener('click', () => {
@@ -854,7 +1115,7 @@
       toast('Logo perusahaan dihapus.', 'info');
     });
 
-    // Bulk Paste Modal (3 Kolom)
+    // Bulk Paste Modal (3 Kolom + Vendor Manual)
     const bulkModal = document.getElementById('bulkPasteModal');
     document.getElementById('openBulkPasteBtn').addEventListener('click', () => {
       renderSelects();
@@ -865,7 +1126,7 @@
     });
     document.getElementById('importBulkPasteBtn').addEventListener('click', () => {
       const round = document.getElementById('pasteRoundSelect').value;
-      const vendor = document.getElementById('pasteVendorSelect').value;
+      const vendor = ensureVendorRegistered(document.getElementById('pasteVendorInput').value) || 'VENDOR';
       const shortTextRaw = document.getElementById('pasteShortText').value;
       const qtyRaw = document.getElementById('pasteQty').value;
       const priceRaw = document.getElementById('pastePrice').value;
@@ -960,21 +1221,18 @@
       toast(error ? error.message : 'Sync Cloud berhasil.', error ? 'error' : 'success');
     });
 
-    // Export CSV
-    document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const headers = ['ROUND', 'VENDOR', 'ITEM', 'QTY', 'PRICE', 'SUBTOTAL'];
-      const lines = [headers.join(',')];
-      state.items.forEach((i) => {
-        const sub = (Number(i.qty) || 0) * (Number(i.price) || 0);
-        lines.push([i.round, i.vendor, i.item, i.qty, i.price, sub].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
-      });
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    // Export Excel (.xls HTML format matching COST SAVING VIEW)
+    document.getElementById('exportExcelBtn').addEventListener('click', () => {
+      const data = buildCostSavingReportData();
+      const html = buildExcelHtmlTable(data);
+      const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `cost-saving-${state.activeRound.toLowerCase().replace(/\s+/g, '-')}.csv`;
+      a.download = `cost-saving-view-${state.activeRound.toLowerCase().replace(/\s+/g, '-')}.xls`;
       a.click();
       URL.revokeObjectURL(url);
+      toast('Export Excel (.xls) berhasil.', 'success');
     });
 
     // Boot
