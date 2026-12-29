@@ -40,8 +40,9 @@
   <header class="sticky top-0 z-30 glass bg-white/80 dark:bg-zinc-900/80 border-b border-slate-200/80 dark:border-zinc-800">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-2xl bg-sky-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
-          CS
+        <div id="companyLogoBox" class="w-9 h-9 rounded-2xl bg-sky-600 text-white font-bold flex items-center justify-center text-sm shadow-sm overflow-hidden shrink-0">
+          <img id="companyLogoImg" src="" alt="Logo Perusahaan" class="hidden w-full h-full object-contain bg-white" />
+          <span id="companyLogoFallback">CS</span>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
@@ -62,7 +63,7 @@
           Theme
         </button>
         <button id="openAuthBtn" type="button" class="apple-btn h-9 px-3.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
-          Akun / Cloud
+          Login
         </button>
         <button id="logoutBtn" type="button" class="hidden apple-btn h-9 px-3 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-medium">
           Keluar
@@ -199,8 +200,48 @@
       </div>
     </section>
 
-    <!-- TAB 4: ADMIN APPROVAL -->
+    <!-- TAB 4: ADMIN APPROVAL (KHUSUS ADMIN) -->
     <section id="tab-admin" class="tab-panel hidden space-y-4">
+      <!-- Admin Settings: Logo Perusahaan & Supabase Config -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+          <div>
+            <h2 class="font-semibold text-sm sm:text-base">Logo Perusahaan (Admin Only)</h2>
+            <p class="text-xs text-slate-500">Upload logo PNG/JPG/SVG (maks. 2 MB) untuk ditampilkan di header aplikasi.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-16 h-16 rounded-2xl border border-slate-200 dark:border-zinc-700 bg-white flex items-center justify-center overflow-hidden shrink-0">
+              <img id="adminLogoPreview" src="" alt="Preview Logo" class="hidden w-full h-full object-contain" />
+              <span id="adminLogoPreviewFallback" class="text-xs font-bold text-slate-400">NO LOGO</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="apple-btn cursor-pointer h-9 px-3.5 rounded-xl bg-sky-600 text-white text-xs font-medium flex items-center">
+                Upload Logo
+                <input id="logoUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+              </label>
+              <button id="removeLogoBtn" type="button" class="apple-btn h-9 px-3.5 rounded-xl bg-rose-600/15 text-rose-600 dark:text-rose-400 text-xs font-medium">
+                Hapus Logo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
+          <div>
+            <h2 class="font-semibold text-sm sm:text-base">Konfigurasi Supabase (Admin Only)</h2>
+            <p class="text-xs text-slate-500">Disembunyikan dari UI user maupun halaman login.</p>
+          </div>
+          <div class="space-y-2.5">
+            <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs" />
+            <input id="sbAnonKeyInput" type="password" placeholder="Supabase Anon Key" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs" />
+            <button id="connectSbBtn" type="button" class="apple-btn w-full h-10 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
+              Simpan &amp; Cek Koneksi
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Admin User Management -->
       <div class="glass rounded-3xl p-5 bg-white/85 dark:bg-zinc-900/85 border border-slate-200/80 dark:border-zinc-800 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -266,28 +307,21 @@
     </div>
   </div>
 
-  <!-- Modal: Auth & Supabase Config -->
+  <!-- Modal: Login / Daftar Saja (Tanpa Konfigurasi Supabase) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 glass flex items-center justify-center p-4">
-    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-2xl">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-semibold text-base sm:text-lg">Supabase Cloud &amp; Login</h3>
+        <div>
+          <h3 class="font-semibold text-base sm:text-lg">Login Akun</h3>
+          <p class="text-xs text-slate-500">Masuk untuk akses Sync Cloud &amp; manajemen sesuai role.</p>
+        </div>
         <button id="closeAuthBtn" type="button" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 text-lg">✕</button>
       </div>
 
       <div class="space-y-2.5">
-        <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs" />
-        <input id="sbAnonKeyInput" type="password" placeholder="Supabase Anon Key" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs" />
-        <button id="connectSbBtn" type="button" class="apple-btn w-full h-10 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
-          Simpan &amp; Cek Koneksi
-        </button>
-      </div>
-
-      <hr class="border-slate-200 dark:border-zinc-800" />
-
-      <div class="space-y-2.5">
         <input id="authEmailInput" type="email" placeholder="Email" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
         <input id="authPasswordInput" type="password" placeholder="Password" class="w-full h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-2 gap-2 pt-1">
           <button id="signInBtn" type="button" class="apple-btn h-10 rounded-2xl bg-sky-600 text-white text-xs sm:text-sm font-medium">Login</button>
           <button id="signUpBtn" type="button" class="apple-btn h-10 rounded-2xl bg-emerald-600 text-white text-xs sm:text-sm font-medium">Daftar</button>
         </div>
@@ -298,7 +332,12 @@
   <script>
     const STORAGE_KEY = 'csb_state_v1';
     const SB_CFG_KEY = 'csb_supabase_cfg_v1';
+    const COMPANY_LOGO_KEY = 'csb_company_logo_v1';
     const ADMIN_FALLBACK_EMAIL = 'jessewidodo.whatsapp@gmail.com';
+
+    // Default Supabase config (bisa diperbarui admin di tab Admin Approval)
+    const DEFAULT_SB_URL = 'https://gnyjdhbenowedzsupake.supabase.co';
+    const DEFAULT_SB_ANON_KEY = '';
 
     let sbClient = null;
     let lastAddedRound = null;
@@ -310,6 +349,7 @@
       activeRound: 'BEFORE NEGO',
       vendors: ['PT KARYA USAHA ANEKA TERJAYA'],
       items: [],
+      companyLogo: '',
       user: null,
       profile: null
     };
@@ -358,13 +398,44 @@
     function loadLocalState() {
       try {
         const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (!raw) return;
-        if (Array.isArray(raw.rounds) && raw.rounds.length) state.rounds = raw.rounds;
-        if (raw.activeRound && state.rounds.includes(raw.activeRound)) state.activeRound = raw.activeRound;
-        else state.activeRound = state.rounds[0];
-        if (Array.isArray(raw.vendors) && raw.vendors.length) state.vendors = raw.vendors;
-        if (Array.isArray(raw.items)) state.items = raw.items;
+        if (raw) {
+          if (Array.isArray(raw.rounds) && raw.rounds.length) state.rounds = raw.rounds;
+          if (raw.activeRound && state.rounds.includes(raw.activeRound)) state.activeRound = raw.activeRound;
+          else state.activeRound = state.rounds[0];
+          if (Array.isArray(raw.vendors) && raw.vendors.length) state.vendors = raw.vendors;
+          if (Array.isArray(raw.items)) state.items = raw.items;
+        }
       } catch (_) {}
+      try {
+        state.companyLogo = localStorage.getItem(COMPANY_LOGO_KEY) || '';
+      } catch (_) {}
+    }
+
+    function renderCompanyLogo() {
+      const img = document.getElementById('companyLogoImg');
+      const fallback = document.getElementById('companyLogoFallback');
+      const preview = document.getElementById('adminLogoPreview');
+      const previewFallback = document.getElementById('adminLogoPreviewFallback');
+
+      if (state.companyLogo) {
+        img.src = state.companyLogo;
+        img.classList.remove('hidden');
+        fallback.classList.add('hidden');
+        if (preview) {
+          preview.src = state.companyLogo;
+          preview.classList.remove('hidden');
+          previewFallback.classList.add('hidden');
+        }
+      } else {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        if (preview) {
+          preview.removeAttribute('src');
+          preview.classList.add('hidden');
+          previewFallback.classList.remove('hidden');
+        }
+      }
     }
 
     function isCurrentUserAdmin() {
@@ -384,23 +455,34 @@
       const adminBtn = document.getElementById('adminTabBtn');
       const badge = document.getElementById('accessBadge');
       const banner = document.getElementById('accessBanner');
+      const openAuthBtn = document.getElementById('openAuthBtn');
       const logoutBtn = document.getElementById('logoutBtn');
 
       if (!state.user) {
         adminBtn.classList.add('hidden');
         badge.classList.add('hidden');
         banner.classList.add('hidden');
+        openAuthBtn.classList.remove('hidden');
         logoutBtn.classList.add('hidden');
+
+        const activeAdminPanel = !document.getElementById('tab-admin').classList.contains('hidden');
+        if (activeAdminPanel) {
+          document.querySelector('[data-tab="input"]').click();
+        }
         return;
       }
 
+      openAuthBtn.classList.add('hidden');
       logoutBtn.classList.remove('hidden');
       const admin = isCurrentUserAdmin();
       const approved = isCurrentUserApproved();
 
       adminBtn.classList.toggle('hidden', !admin);
-      badge.classList.remove('hidden');
+      if (!admin && !document.getElementById('tab-admin').classList.contains('hidden')) {
+        document.querySelector('[data-tab="input"]').click();
+      }
 
+      badge.classList.remove('hidden');
       if (admin) {
         badge.textContent = 'ADMIN · APPROVED';
         badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
@@ -588,13 +670,18 @@
       renderGrid();
       renderPreview();
       renderVendorsAndRounds();
+      renderCompanyLogo();
       syncAccessUI();
     }
 
     async function loadAdminProfiles() {
       const tbody = document.getElementById('adminProfilesBody');
+      if (!isCurrentUserAdmin()) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-rose-500">Akses khusus admin.</td></tr>';
+        return;
+      }
       if (!sbClient) {
-        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center">Hubungkan Supabase dulu.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center">Hubungkan Supabase di panel Admin terlebih dahulu.</td></tr>';
         return;
       }
       const { data, error } = await sbClient.from('profiles').select('id, email, role, status').order('email');
@@ -682,6 +769,9 @@
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tab = btn.dataset.tab;
+        if (tab === 'admin' && !isCurrentUserAdmin()) {
+          return toast('Halaman Admin hanya untuk akun admin.', 'error');
+        }
         document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
         document.getElementById(`tab-${tab}`).classList.remove('hidden');
         document.querySelectorAll('.tab-btn').forEach((b) => {
@@ -736,6 +826,34 @@
       addRoundWithUndo(r);
     });
 
+    // Admin Logo Upload
+    document.getElementById('logoUploadInput').addEventListener('change', (e) => {
+      if (!isCurrentUserAdmin()) return toast('Hanya admin yang bisa upload logo.', 'error');
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        e.target.value = '';
+        return toast('Ukuran logo maksimal 2 MB.', 'error');
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.companyLogo = String(reader.result || '');
+        localStorage.setItem(COMPANY_LOGO_KEY, state.companyLogo);
+        renderCompanyLogo();
+        toast('Logo perusahaan diperbarui.', 'success');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('removeLogoBtn').addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return toast('Hanya admin yang bisa menghapus logo.', 'error');
+      state.companyLogo = '';
+      localStorage.removeItem(COMPANY_LOGO_KEY);
+      renderCompanyLogo();
+      toast('Logo perusahaan dihapus.', 'info');
+    });
+
     // Bulk Paste Modal (3 Kolom)
     const bulkModal = document.getElementById('bulkPasteModal');
     document.getElementById('openBulkPasteBtn').addEventListener('click', () => {
@@ -780,12 +898,14 @@
       toast(`${rows.length} item berhasil di-import ke ${round} (${vendor}).`, 'success');
     });
 
-    // Auth Modal
+    // Auth Modal (Login / Daftar saja)
     const authModal = document.getElementById('authModal');
     document.getElementById('openAuthBtn').addEventListener('click', () => authModal.classList.remove('hidden'));
     document.getElementById('closeAuthBtn').addEventListener('click', () => authModal.classList.add('hidden'));
 
+    // Admin Supabase Config
     document.getElementById('connectSbBtn').addEventListener('click', () => {
+      if (!isCurrentUserAdmin()) return toast('Hanya admin yang bisa mengubah konfigurasi Supabase.', 'error');
       const url = document.getElementById('sbUrlInput').value.trim();
       const key = document.getElementById('sbAnonKeyInput').value.trim();
       localStorage.setItem(SB_CFG_KEY, JSON.stringify({ url, key }));
@@ -794,7 +914,7 @@
     });
 
     document.getElementById('signInBtn').addEventListener('click', async () => {
-      if (!sbClient) return toast('Hubungkan Supabase dulu.', 'error');
+      if (!sbClient) return toast('Konfigurasi Supabase belum aktif. Hubungi admin.', 'error');
       const email = document.getElementById('authEmailInput').value.trim();
       const password = document.getElementById('authPasswordInput').value;
       const { error } = await sbClient.auth.signInWithPassword({ email, password });
@@ -805,7 +925,7 @@
     });
 
     document.getElementById('signUpBtn').addEventListener('click', async () => {
-      if (!sbClient) return toast('Hubungkan Supabase dulu.', 'error');
+      if (!sbClient) return toast('Konfigurasi Supabase belum aktif. Hubungi admin.', 'error');
       const email = document.getElementById('authEmailInput').value.trim();
       const password = document.getElementById('authPasswordInput').value;
       const { error } = await sbClient.auth.signUp({ email, password });
@@ -826,7 +946,7 @@
 
     // Sync Cloud
     document.getElementById('syncCloudBtn').addEventListener('click', async () => {
-      if (!sbClient || !state.user) return toast('Login Supabase dulu untuk Sync Cloud.', 'error');
+      if (!sbClient || !state.user) return toast('Login dulu untuk Sync Cloud.', 'error');
       if (!isCurrentUserApproved()) return toast('Akun belum approved untuk Sync Cloud.', 'error');
       const payload = {
         user_id: state.user.id,
@@ -862,10 +982,12 @@
     renderAll();
     try {
       const cfg = JSON.parse(localStorage.getItem(SB_CFG_KEY) || 'null');
-      if (cfg?.url && cfg?.key) {
-        document.getElementById('sbUrlInput').value = cfg.url;
-        document.getElementById('sbAnonKeyInput').value = cfg.key;
-        initSupabase(cfg.url, cfg.key);
+      const url = cfg?.url || DEFAULT_SB_URL;
+      const key = cfg?.key || DEFAULT_SB_ANON_KEY;
+      document.getElementById('sbUrlInput').value = url;
+      document.getElementById('sbAnonKeyInput').value = key;
+      if (url && key) {
+        initSupabase(url, key);
       }
     } catch (_) {}
   </script>
