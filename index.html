@@ -186,7 +186,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-semibold text-sm sm:text-base">Cost Saving View (Preview Excel)</h2>
-            <p class="text-xs text-slate-500">Hanya menampilkan ronde yang terdaftar — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
+            <p class="text-xs text-slate-500">Hanya menampilkan item &amp; ronde yang terdaftar di grid aktif — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
           </div>
           <div class="flex items-center gap-2 text-xs text-slate-500">
             <label for="marketRefInput" class="font-medium">Market Ref (opsional):</label>
@@ -477,7 +477,10 @@
             state.activeRound = state.rounds[0];
           }
           if (Array.isArray(raw.vendors) && raw.vendors.length) state.vendors = raw.vendors;
-          if (Array.isArray(raw.items)) state.items = raw.items;
+          if (Array.isArray(raw.items)) {
+            // Buang item yatim yang rondenya sudah tidak ada di state.rounds
+            state.items = raw.items.filter((i) => state.rounds.includes(String(i.round || '').trim().toUpperCase()));
+          }
         }
       } catch (_) {}
       try {
@@ -770,7 +773,7 @@
           </tr>`;
       }).join('') || `<tr><td colspan="7" class="py-8 text-center text-slate-400">Belum ada item di ronde ${escapeHtml(state.activeRound)}. Klik "+ Tambah Baris" atau "Bulk Paste SAP".</td></tr>`;
 
-      document.getElementById('totalItemsCount').textContent = String(state.items.length);
+      document.getElementById('totalItemsCount').textContent = String(roundItems.length);
       document.getElementById('activeRoundTotal').textContent = formatRp(activeTotal);
 
       tbody.querySelectorAll('[data-field]').forEach((el) => {
@@ -802,18 +805,18 @@
       });
     }
 
-    function getActiveVendorsForReport() {
-      const fromItems = state.items.map((i) => String(i.vendor || '').trim().toUpperCase()).filter(Boolean);
-      const merged = [...new Set([...state.vendors, ...fromItems])];
-      return merged.length ? merged : ['VENDOR'];
+    function getActiveVendorsForReport(activeItems) {
+      const fromItems = activeItems.map((i) => String(i.vendor || '').trim().toUpperCase()).filter(Boolean);
+      const merged = [...new Set(fromItems)];
+      return merged.length ? merged : (state.vendors.length ? [state.vendors[0]] : ['VENDOR']);
     }
 
-    function computeAverageMarketRef(itemName, rounds, manualOverride) {
+    function computeAverageMarketRef(itemName, rounds, activeItems, manualOverride) {
       if (manualOverride > 0) return manualOverride;
       const normalized = String(itemName || '').trim().toLowerCase();
       const baselineRound = rounds.includes('BEFORE NEGO') ? 'BEFORE NEGO' : rounds[0];
 
-      const collect = (roundFilter) => state.items
+      const collect = (roundFilter) => activeItems
         .filter((i) => {
           if (String(i.item || '').trim().toLowerCase() !== normalized) return false;
           if (roundFilter && !roundFilter.includes(i.round)) return false;
@@ -830,14 +833,16 @@
     }
 
     function buildCostSavingReportData() {
-      const vendors = getActiveVendorsForReport();
       const rounds = getActiveRounds();
-      const items = [...new Set(state.items.map((i) => String(i.item || '').trim()).filter(Boolean))];
+      // Filter murni hanya item yang rondenya ada di state.rounds aktif
+      const activeItems = state.items.filter((i) => rounds.includes(String(i.round || '').trim().toUpperCase()));
+      const vendors = getActiveVendorsForReport(activeItems);
+      const items = [...new Set(activeItems.map((i) => String(i.item || '').trim()).filter(Boolean))];
       const customMarketRef = Number(document.getElementById('marketRefInput')?.value || 0);
 
       const roundBlocks = rounds.map((round, rIdx) => {
         const rows = items.map((itemName) => {
-          const matching = state.items.filter((i) => i.round === round && String(i.item || '').trim() === itemName);
+          const matching = activeItems.filter((i) => i.round === round && String(i.item || '').trim() === itemName);
           const qty = matching.length ? (Number(matching[0].qty) || 1) : 1;
           const vendorPrices = {};
           vendors.forEach((v) => {
@@ -850,9 +855,9 @@
       });
 
       const itemSummaries = items.map((itemName, idx) => {
-        const allForItem = state.items.filter((i) => rounds.includes(i.round) && String(i.item || '').trim() === itemName);
+        const allForItem = activeItems.filter((i) => String(i.item || '').trim() === itemName);
         const prices = allForItem.map((i) => Number(i.price) || 0).filter((p) => p > 0);
-        const marketRef = computeAverageMarketRef(itemName, rounds, customMarketRef);
+        const marketRef = computeAverageMarketRef(itemName, rounds, activeItems, customMarketRef);
         const finalNego = prices.length ? Math.min(...prices) : 0;
         const savingsI = Math.max(0, marketRef - finalNego);
         const savingsPct = marketRef > 0 ? (savingsI / marketRef) * 100 : 0;
