@@ -186,7 +186,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="font-semibold text-sm sm:text-base">Cost Saving View (Preview Excel)</h2>
-            <p class="text-xs text-slate-500">Hanya menampilkan item &amp; ronde yang terdaftar di grid aktif — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
+            <p class="text-xs text-slate-500">Hanya menampilkan item &amp; ronde yang benar-benar ada di grid aktif — langsung sama saat di-Export Excel (tanpa notasi Rp di Excel).</p>
           </div>
           <div class="flex items-center gap-2 text-xs text-slate-500">
             <label for="marketRefInput" class="font-medium">Market Ref (opsional):</label>
@@ -210,7 +210,7 @@
           <span class="text-[11px] text-slate-500">Bisa hapus vendor jika salah</span>
         </div>
         <div class="flex gap-2">
-          <input id="newVendorInput" type="text" placeholder="Ketik nama vendor baru, contoh: PT GEMILANG JAYA BERSAMA" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
+          <input id="newVendorInput" type="text" placeholder="Ketik nama vendor baru" class="flex-1 h-10 px-3 rounded-2xl bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs sm:text-sm" />
           <button id="addVendorBtn" type="button" class="apple-btn h-10 px-4 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-zinc-900 text-xs font-medium">
             Tambah
           </button>
@@ -332,15 +332,15 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-500">1. Short Text</label>
-          <textarea id="pasteShortText" rows="8" placeholder="Elbow SS304 40 Uk 2&quot;&#10;Double Napple SS304 Uk 2&quot;&#10;Hollow Besi 40x40x3mm x6.000mm" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
+          <textarea id="pasteShortText" rows="8" placeholder="Tempel daftar nama item (1 baris per item)" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
         </div>
         <div>
           <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-500">2. QTY</label>
-          <textarea id="pasteQty" rows="8" placeholder="10&#10;5&#10;12" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
+          <textarea id="pasteQty" rows="8" placeholder="Tempel daftar QTY (1 baris per item)" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
         </div>
         <div>
           <label class="block text-[11px] font-semibold uppercase tracking-wider mb-1 text-slate-500">3. Harga</label>
-          <textarea id="pastePrice" rows="8" placeholder="85000&#10;42000&#10;195000" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
+          <textarea id="pastePrice" rows="8" placeholder="Tempel daftar harga satuan" class="w-full p-3 rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white/80 dark:bg-zinc-950 text-xs font-mono"></textarea>
         </div>
       </div>
 
@@ -374,7 +374,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'csb_state_v1';
+    const STORAGE_KEY = 'csb_state_v2';
     const SB_CFG_KEY = 'csb_supabase_cfg_v1';
     const COMPANY_LOGO_KEY = 'csb_company_logo_v1';
     const ADMIN_FALLBACK_EMAIL = 'jessewidodo.whatsapp@gmail.com';
@@ -392,7 +392,7 @@
       projectId: 'default-project',
       rounds: [...DEFAULT_ROUNDS],
       activeRound: 'BEFORE NEGO',
-      vendors: ['PT KARYA USAHA ANEKA TERJAYA', 'PT ASIAPARTS INDOTECH', 'PT MITRA GEMILANG SUKSES'],
+      vendors: [],
       items: [],
       companyLogo: '',
       user: null,
@@ -476,11 +476,16 @@
           } else {
             state.activeRound = state.rounds[0];
           }
-          if (Array.isArray(raw.vendors) && raw.vendors.length) state.vendors = raw.vendors;
-          if (Array.isArray(raw.items)) {
-            // Buang item yatim yang rondenya sudah tidak ada di state.rounds
-            state.items = raw.items.filter((i) => state.rounds.includes(String(i.round || '').trim().toUpperCase()));
-          }
+          state.vendors = Array.isArray(raw.vendors)
+            ? [...new Set(raw.vendors.map((v) => String(v || '').trim().toUpperCase()).filter(Boolean))]
+            : [];
+          state.items = Array.isArray(raw.items)
+            ? raw.items.filter((i) => {
+                const name = String(i?.item || '').trim();
+                const rd = String(i?.round || '').trim().toUpperCase();
+                return name.length > 0 && state.rounds.includes(rd);
+              })
+            : [];
         }
       } catch (_) {}
       try {
@@ -805,12 +810,6 @@
       });
     }
 
-    function getActiveVendorsForReport(activeItems) {
-      const fromItems = activeItems.map((i) => String(i.vendor || '').trim().toUpperCase()).filter(Boolean);
-      const merged = [...new Set(fromItems)];
-      return merged.length ? merged : (state.vendors.length ? [state.vendors[0]] : ['VENDOR']);
-    }
-
     function computeAverageMarketRef(itemName, rounds, activeItems, manualOverride) {
       if (manualOverride > 0) return manualOverride;
       const normalized = String(itemName || '').trim().toLowerCase();
@@ -834,19 +833,49 @@
 
     function buildCostSavingReportData() {
       const rounds = getActiveRounds();
-      // Filter murni hanya item yang rondenya ada di state.rounds aktif
-      const activeItems = state.items.filter((i) => rounds.includes(String(i.round || '').trim().toUpperCase()));
-      const vendors = getActiveVendorsForReport(activeItems);
-      const items = [...new Set(activeItems.map((i) => String(i.item || '').trim()).filter(Boolean))];
+      const norm = (s) => String(s || '').trim().toUpperCase();
+      const activeRoundSet = new Set(rounds.map(norm));
+
+      // MURNI hanya item yang benar-benar ada di state.items dengan nama non-kosong & ronde aktif
+      const cleanItems = (Array.isArray(state.items) ? state.items : []).filter((row) => {
+        const name = String(row?.item || '').trim();
+        const rd = norm(row?.round);
+        return name.length > 0 && activeRoundSet.has(rd);
+      });
+
+      if (!cleanItems.length) {
+        return { vendors: [], rounds, items: [], roundBlocks: [], itemSummaries: [] };
+      }
+
+      const vendorSet = new Set();
+      const itemMap = new Map();
+
+      cleanItems.forEach((row) => {
+        const name = String(row.item).trim();
+        const key = norm(name);
+        const v = norm(row.vendor);
+        const qty = Number(row.qty) > 0 ? Number(row.qty) : 1;
+        if (v) vendorSet.add(v);
+        if (!itemMap.has(key)) {
+          itemMap.set(key, { name, qty });
+        } else if (norm(row.round) === 'BEFORE NEGO') {
+          itemMap.get(key).qty = qty;
+        }
+      });
+
+      const vendors = Array.from(vendorSet);
+      const items = Array.from(itemMap.values()).map((x) => x.name);
       const customMarketRef = Number(document.getElementById('marketRefInput')?.value || 0);
 
       const roundBlocks = rounds.map((round, rIdx) => {
+        const rKey = norm(round);
         const rows = items.map((itemName) => {
-          const matching = activeItems.filter((i) => i.round === round && String(i.item || '').trim() === itemName);
-          const qty = matching.length ? (Number(matching[0].qty) || 1) : 1;
+          const iKey = norm(itemName);
+          const matching = cleanItems.filter((i) => norm(i.round) === rKey && norm(i.item) === iKey);
+          const qty = matching.length ? (Number(matching[0].qty) || 1) : (itemMap.get(iKey)?.qty || 1);
           const vendorPrices = {};
           vendors.forEach((v) => {
-            const found = matching.filter((m) => String(m.vendor || '').trim().toUpperCase() === v);
+            const found = matching.filter((m) => norm(m.vendor) === v);
             vendorPrices[v] = found.length ? (Number(found[0].price) || 0) : null;
           });
           return { itemName, qty, vendorPrices };
@@ -855,11 +884,12 @@
       });
 
       const itemSummaries = items.map((itemName, idx) => {
-        const allForItem = activeItems.filter((i) => String(i.item || '').trim() === itemName);
+        const iKey = norm(itemName);
+        const allForItem = cleanItems.filter((i) => norm(i.item) === iKey);
         const prices = allForItem.map((i) => Number(i.price) || 0).filter((p) => p > 0);
-        const marketRef = computeAverageMarketRef(itemName, rounds, activeItems, customMarketRef);
+        const marketRef = computeAverageMarketRef(itemName, rounds, cleanItems, customMarketRef);
         const finalNego = prices.length ? Math.min(...prices) : 0;
-        const savingsI = Math.max(0, marketRef - finalNego);
+        const savingsI = marketRef > 0 && finalNego > 0 ? Math.max(0, marketRef - finalNego) : 0;
         const savingsPct = marketRef > 0 ? (savingsI / marketRef) * 100 : 0;
 
         let awardedVendor = '-';
@@ -868,7 +898,7 @@
           const p = Number(i.price) || 0;
           if (p > 0 && p < minVal) {
             minVal = p;
-            awardedVendor = String(i.vendor || '-').toUpperCase();
+            awardedVendor = norm(i.vendor) || '-';
           }
         });
 
@@ -971,7 +1001,7 @@
       const data = buildCostSavingReportData();
 
       if (!data.items.length) {
-        wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Belum ada data item untuk preview.</div>';
+        wrap.innerHTML = '<div class="py-8 text-center text-slate-400 text-xs">Belum ada data item di Input SAP Grid.</div>';
         summaryWrap.innerHTML = '';
         return;
       }
